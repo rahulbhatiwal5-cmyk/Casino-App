@@ -1,0 +1,45 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class JhindiMindiPageTest extends TestCase
+{
+    public function test_game_page_renders_board_dice_and_bet_button(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertOk();
+        $response->assertSee('data-dice-3d', false);
+        $response->assertSee('data-dice-faces=\'["chidi","taj","lal-paan","hukum","flag","eent"]\'', false);
+        $response->assertSeeInOrder(['Chidi', 'Taj', 'Lal Paan', 'Hukum', 'Flag', 'Eent']);
+        $response->assertSeeInOrder(['PLACE BET', '<dialog'], false);
+    }
+
+    public function test_bet_popup_lets_player_pick_symbol_and_enter_any_amount(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertSee('id="betDialog"', false);
+        $response->assertSee('id="betAmount" type="number"', false);
+        $response->assertSeeInOrder([
+            'data-sheet-symbol="chidi"',
+            'data-sheet-symbol="taj"',
+            'data-sheet-symbol="lal-paan"',
+            'data-sheet-symbol="hukum"',
+            'data-sheet-symbol="flag"',
+            'data-sheet-symbol="eent"',
+        ], false);
+        $response->assertSeeInOrder(['+₹10', '+₹50', '+₹100', '+₹500']);
+        $response->assertSee('CONFIRM BET');
+    }
+
+    public function test_page_warns_that_it_is_a_demo_with_simulated_bots(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertSee('Educational demo project.');
+        $response->assertSee('Bot players are simulated and are included in the player counts, totals and name lists.');
+    }
+}

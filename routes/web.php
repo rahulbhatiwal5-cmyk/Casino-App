@@ -1,0 +1,65 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\BetController;
+use App\Http\Controllers\DepositRequestController;
+use App\Http\Controllers\GameStateController;
+use App\Http\Controllers\SymbolBettorsController;
+use App\Http\Controllers\WalletController;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::view('/jhindi-mindi', 'jhindi-mindi')->name('jhindi-mindi');
+Route::get('/game/state', GameStateController::class)->name('game.state');
+Route::get('/game/symbols/{symbol}/bettors', SymbolBettorsController::class)->name('game.symbols.bettors');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
+
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::post('/game/bets', [BetController::class, 'store'])->middleware('throttle:30,1')->name('game.bets.store');
+
+    Route::get('/wallet', [WalletController::class, 'show'])->name('wallet');
+    Route::post('/wallet/deposits', [DepositRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.deposits.store');
+});
+
+Route::bind('bot', fn (string $value): User => User::query()->bots()->findOrFail($value));
+
+Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+    Route::get('/deposits', [Admin\DepositRequestController::class, 'index'])->name('deposits.index');
+    Route::post('/deposits/{depositRequest}/approve', [Admin\DepositRequestController::class, 'approve'])->name('deposits.approve');
+    Route::post('/deposits/{depositRequest}/reject', [Admin\DepositRequestController::class, 'reject'])->name('deposits.reject');
+
+    Route::get('/bots', [Admin\BotController::class, 'index'])->name('bots.index');
+    Route::post('/bots', [Admin\BotController::class, 'store'])->name('bots.store');
+    Route::put('/bots/settings', [Admin\BotController::class, 'updateSettings'])->name('bots.settings.update');
+    Route::post('/bots/toggle-all', [Admin\BotController::class, 'toggleAll'])->name('bots.toggle-all');
+    Route::post('/bots/credit-all', [Admin\BotController::class, 'creditAll'])->name('bots.credit-all');
+    Route::post('/bots/{bot}/toggle', [Admin\BotController::class, 'toggle'])->name('bots.toggle');
+    Route::post('/bots/{bot}/credit', [Admin\BotController::class, 'credit'])->name('bots.credit');
+
+    Route::get('/rounds', [Admin\RoundController::class, 'index'])->name('rounds.index');
+
+    Route::get('/control', [Admin\ControlController::class, 'show'])->name('control.show');
+    Route::get('/control/live', [Admin\ControlController::class, 'live'])->name('control.live');
+    Route::put('/control/rounds/{round}/result', [Admin\ControlController::class, 'setResult'])->name('control.result.update');
+    Route::delete('/control/rounds/{round}/result', [Admin\ControlController::class, 'clearResult'])->name('control.result.destroy');
+
+    Route::get('/settings', [Admin\GameSettingController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings', [Admin\GameSettingController::class, 'update'])->name('settings.update');
+});
