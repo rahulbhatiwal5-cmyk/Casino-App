@@ -18,7 +18,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFaceTexture } from './dice-faces.js';
+import { createFaceTexture, FACE_TO_FRONT } from './dice-faces.js';
 import { createPlatform, PLATFORM_HALF_WIDTH } from './dice-platform.js';
 import { createWinEffects, DICE_RENDER_ORDER } from './dice-win-effects.js';
 
@@ -51,19 +51,6 @@ const REQUIRED_VIEW = { width: PLATFORM_HALF_WIDTH * 2 + 1.4, height: 3.4 };
 
 /** Extra canvas height (px) below the dice area, matching the .dice-canvas CSS. */
 const TABLE_ZONE_EXTRA_PX = 40;
-
-/**
- * Rotation that turns each BoxGeometry face (material order +X, -X, +Y, -Y, +Z, -Z)
- * to face +Z with its symbol upright.
- */
-const FACE_TO_FRONT = [
-    new Euler(0, -Math.PI / 2, 0),
-    new Euler(0, Math.PI / 2, 0),
-    new Euler(Math.PI / 2, 0, 0),
-    new Euler(-Math.PI / 2, 0, 0),
-    new Euler(0, 0, 0),
-    new Euler(0, Math.PI, 0),
-].map((euler) => new Quaternion().setFromEuler(euler));
 
 /** Lays a +Z face flat on its back so it points up, with the symbol's top towards the far side of the table. */
 const FRONT_TO_TOP = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);

@@ -2,6 +2,7 @@
     'title',
     'heading',
     'subtitle',
+    'withBottomNav' => false,
 ])
 
 @php
@@ -125,6 +126,9 @@
         @media (min-width: 520px) {
             .stage { box-shadow: 0 0 80px rgba(245, 200, 66, .14); }
         }
+
+        /* Keep the end of the page clear of the fixed bottom navigation. */
+        .stage.has-bottom-nav { padding-bottom: calc(var(--bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px)); }
 
         /* Curtains */
         .drape-tail {
@@ -537,7 +541,26 @@
             pointer-events: none;
         }
 
-        .dice { width: min(46%, 200px); filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .45)); }
+        .dice-stack { position: relative; width: min(46%, 200px); aspect-ratio: 200 / 140; }
+        .dice { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .45)); }
+
+        /* Still 3D dice (resources/js/jhindi-mindi/auth-dice.js); the flat SVG dice stay as the fallback without WebGL. */
+        .dice-canvas {
+            position: absolute;
+            inset: -8% -6% -10%;
+            width: 112%;
+            height: 118%;
+            opacity: 0;
+            filter: drop-shadow(0 0 3px rgba(255, 226, 120, .95)) drop-shadow(0 0 10px rgba(255, 190, 50, .75)) drop-shadow(0 0 22px rgba(255, 160, 20, .45));
+            transition: opacity .4s;
+        }
+
+        .dice-stack.has-3d-dice .dice { visibility: hidden; }
+        .dice-stack.has-3d-dice .dice-canvas { opacity: 1; animation: dice-glow 2.6s ease-in-out infinite alternate; }
+
+        @keyframes dice-glow {
+            to { filter: drop-shadow(0 0 4px rgba(255, 236, 150, 1)) drop-shadow(0 0 14px rgba(255, 200, 60, .9)) drop-shadow(0 0 30px rgba(255, 170, 30, .6)); }
+        }
 
         .floor-crown {
             width: min(32%, 140px);
@@ -548,9 +571,11 @@
 
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; }
+            .dice-stack.has-3d-dice .dice-canvas { animation: none; }
         }
     </style>
     {{ $styles ?? '' }}
+    @vite('resources/js/jhindi-mindi/auth-dice.js')
 </head>
 <body>
     <svg class="svg-defs" aria-hidden="true" focusable="false">
@@ -581,7 +606,7 @@
         </defs>
     </svg>
 
-    <main class="stage">
+    <main @class(['stage', 'has-bottom-nav' => $withBottomNav])>
         <div class="drape-tail left" aria-hidden="true"></div>
         <div class="drape-tail right" aria-hidden="true"></div>
         <div class="drape left" aria-hidden="true"></div>
@@ -637,15 +662,22 @@
             </section>
 
             <div class="props" aria-hidden="true">
-                <svg class="dice" viewBox="0 0 200 140">
-                    {!! $isometricDie(132, 50, 30, ['top' => 'club', 'left' => 'diamond', 'right' => 'spade']) !!}
-                    {!! $isometricDie(58, 62, 36, ['top' => 'heart', 'left' => 'spade', 'right' => 'club']) !!}
-                    {!! $isometricDie(108, 90, 30, ['top' => 'diamond', 'left' => 'heart', 'right' => 'diamond']) !!}
-                </svg>
+                <div class="dice-stack" data-auth-dice>
+                    <svg class="dice" viewBox="0 0 200 140">
+                        {!! $isometricDie(132, 50, 30, ['top' => 'club', 'left' => 'diamond', 'right' => 'spade']) !!}
+                        {!! $isometricDie(58, 62, 36, ['top' => 'heart', 'left' => 'spade', 'right' => 'club']) !!}
+                        {!! $isometricDie(108, 90, 30, ['top' => 'diamond', 'left' => 'heart', 'right' => 'diamond']) !!}
+                    </svg>
+                    <canvas class="dice-canvas" data-dice-canvas></canvas>
+                </div>
                 <svg class="floor-crown" viewBox="0 0 120 86">{!! $crownSvg !!}</svg>
             </div>
         </div>
     </main>
+
+    @if ($withBottomNav)
+        <x-bottom-nav />
+    @endif
 
     <script>
         document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {

@@ -88,6 +88,15 @@ class Round extends Model
     }
 
     /**
+     * Whether players may see the result: the dice are rolled a moment before the countdown ends,
+     * but stay secret until it hits 0.
+     */
+    public function hasResultShown(?CarbonInterface $at = null): bool
+    {
+        return $this->isSettled() && ($at ?? now())->greaterThanOrEqualTo($this->result_at);
+    }
+
+    /**
      * Whether the rolled dice are the ones the admin picked.
      */
     public function hasResultSetByAdmin(): bool

@@ -4,6 +4,7 @@
     $navigation = [
         'admin.dashboard' => 'Dashboard',
         'admin.deposits.index' => 'Add Money Requests',
+        'admin.withdrawals.index' => 'Withdrawals',
         'admin.bots.index' => 'Bots',
         'admin.control.show' => 'Control',
         'admin.rounds.index' => 'Rounds',

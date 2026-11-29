@@ -8,6 +8,8 @@ enum WalletTransactionType: string
     case Bet = 'bet';
     case Win = 'win';
     case AdminCredit = 'admin_credit';
+    case Withdrawal = 'withdrawal';
+    case WithdrawalRefund = 'withdrawal_refund';
 
     /**
      * Label shown in the player's wallet history.
@@ -19,6 +21,8 @@ enum WalletTransactionType: string
             self::Bet => 'Bet placed',
             self::Win => 'Winnings',
             self::AdminCredit => 'Admin credit',
+            self::Withdrawal => 'Withdrawal',
+            self::WithdrawalRefund => 'Withdrawal refunded',
         };
     }
 }

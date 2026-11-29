@@ -1,6 +1,19 @@
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { CanvasTexture, Euler, Quaternion, SRGBColorSpace } from 'three';
 
 const TEXTURE_SIZE = 512;
+
+/**
+ * Rotation that turns each BoxGeometry face (material order +X, -X, +Y, -Y, +Z, -Z)
+ * to face +Z with its symbol upright.
+ */
+export const FACE_TO_FRONT = [
+    new Euler(0, -Math.PI / 2, 0),
+    new Euler(0, Math.PI / 2, 0),
+    new Euler(Math.PI / 2, 0, 0),
+    new Euler(-Math.PI / 2, 0, 0),
+    new Euler(0, 0, 0),
+    new Euler(0, Math.PI, 0),
+].map((euler) => new Quaternion().setFromEuler(euler));
 
 /**
  * SVG path data drawn inside a 100×100 box.

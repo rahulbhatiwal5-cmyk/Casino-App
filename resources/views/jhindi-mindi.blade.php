@@ -19,7 +19,7 @@
         ['value' => 500, 'color' => 'red'],
     ];
 
-    /** @var array{stateUrl: string, betUrl: string, loginUrl: string, isSignedIn: bool, minBet: int, maxBetsPerRound: int, hopMs: int, bettorsUrl: string} $gameConfig */
+    /** @var array{stateUrl: string, betUrl: string, loginUrl: string, isSignedIn: bool, minBet: int, maxBetsPerRound: int, hopMs: int, bettorsUrl: string, leaderboardUrl: string} $gameConfig */
     $gameConfig = [
         'stateUrl' => route('game.state'),
         'betUrl' => route('game.bets.store'),
@@ -29,6 +29,7 @@
         'maxBetsPerRound' => config('game.max_bets_per_round'),
         'hopMs' => config('game.timing.hop') * 1000,
         'bettorsUrl' => route('game.symbols.bettors', ['symbol' => '__SYMBOL__']),
+        'leaderboardUrl' => route('game.leaderboard'),
     ];
 @endphp
 <!DOCTYPE html>
@@ -53,10 +54,12 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
+        /* The game is exactly one screen tall: everything fits above the bottom navigation, nothing scrolls. */
         body {
-            min-height: 100vh;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
             display: flex;
-            align-items: center;
             justify-content: center;
             background: #120203;
             font-family: 'Poppins', system-ui, sans-serif;
@@ -68,17 +71,19 @@
             position: relative;
             width: 100%;
             max-width: 460px;
-            min-height: 100vh;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
             overflow: hidden;
-            padding: 14px 16px 20px;
+            padding: 12px 14px calc(var(--bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 6px);
             background:
                 radial-gradient(ellipse 70% 45% at 50% 35%, #7a1a14 0%, transparent 70%),
                 radial-gradient(ellipse at 50% 100%, #2a0405 0%, transparent 60%),
                 linear-gradient(180deg, #4a0a0b 0%, #2b0506 60%, #1a0203 100%);
         }
 
-        @media (min-height: 760px) {
-            .stage { min-height: auto; border-radius: 18px; box-shadow: 0 0 60px rgba(245, 200, 66, .15); }
+        @media (min-width: 520px) {
+            .stage { box-shadow: 0 0 60px rgba(245, 200, 66, .15); }
         }
 
         /* Curtains */
@@ -111,7 +116,7 @@
         .pillar {
             position: absolute;
             top: 70px;
-            bottom: 210px;
+            bottom: calc(var(--bottom-nav-height, 62px) + 150px);
             width: 26px;
             z-index: 1;
             border-radius: 4px;
@@ -134,7 +139,7 @@
         .pillar.left { left: 12px; }
         .pillar.right { right: 12px; }
 
-        .content { position: relative; z-index: 2; }
+        .content { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
         /* Top bar */
         .topbar {
@@ -167,8 +172,37 @@
             cursor: pointer;
         }
 
-        /* Header */
-        .header { text-align: center; margin-top: 2px; }
+        /* Header: title with the countdown centred under it, the live players button on the left. */
+        .header { position: relative; text-align: center; margin-top: 4px; }
+        .header .timer { margin-top: 4px; }
+
+        /* Round "live" button under the balance: how many people (players and bots) are in this round. */
+        .live-button {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: 2px solid var(--gold-2);
+            background: radial-gradient(circle at 50% 30%, #8f1d15 0%, #4a0a0c 60%, #1e0203 100%);
+            box-shadow: inset 0 0 0 2px #3a0608, 0 0 14px rgba(245, 200, 66, .45), 0 4px 10px rgba(0, 0, 0, .5);
+            color: #fff;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .live-button:hover { box-shadow: inset 0 0 0 2px #3a0608, 0 0 20px rgba(255, 225, 77, .7), 0 4px 10px rgba(0, 0, 0, .5); }
+        .live-button:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
+        .live-button .live-label { display: flex; align-items: center; gap: 3px; font-size: 8.5px; font-weight: 800; letter-spacing: .08em; color: #7dff8a; }
+        .live-button .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #2ee25a; box-shadow: 0 0 6px #2ee25a; animation: live-blink 1.2s ease-in-out infinite alternate; }
+        .live-button .live-count { font-size: 17px; font-weight: 800; line-height: 1.05; color: var(--gold-1); font-variant-numeric: tabular-nums; }
+
+        @keyframes live-blink { to { opacity: .25; } }
         .header .crown { width: 34px; height: 28px; margin: 0 auto -4px; display: block; }
 
         .title-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -191,14 +225,14 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            margin-top: 6px;
-            padding: 4px 6px 4px 16px;
+            padding: 3px 5px 3px 12px;
             border-radius: 12px;
             background: linear-gradient(180deg, #1a0a05, #000);
             border: 2px solid var(--gold-2);
             box-shadow: 0 0 10px rgba(245, 200, 66, .3);
             font-weight: 800;
-            font-size: 18px;
+            font-size: 15px;
+            white-space: nowrap;
         }
 
         .timer .time {
@@ -208,8 +242,33 @@
             border: 1px solid var(--gold-3);
             color: #ffe14d;
             font-variant-numeric: tabular-nums;
-            min-width: 72px;
+            min-width: 64px;
+            text-align: center;
         }
+
+        /* Results history button, just under the bottom-right (Eent) tile; it sits above the 3D dice canvas. */
+        .history-button {
+            position: absolute;
+            top: 0;
+            right: 26px;
+            z-index: 5;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1.5px solid var(--gold-2);
+            background: linear-gradient(180deg, #5c0c10, #2a0405);
+            box-shadow: 0 0 10px rgba(245, 200, 66, .25);
+            color: var(--gold-1);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .history-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .history-button:hover { background: linear-gradient(180deg, #7a1a14, #3a0608); }
+        .history-button:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
 
         .timer.urgent .time { color: #ff5a5a; animation: pulse .5s ease-in-out infinite alternate; }
 
@@ -219,14 +278,15 @@
         .board {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin: 16px 26px 0;
+            gap: 10px;
+            margin: 8px 26px 0;
         }
 
         .tile {
             --tile-glow: rgba(245, 200, 66, .22);
+            --tile-icon: clamp(30px, 5.6vh, 46px);
             position: relative;
-            height: 108px;
+            height: clamp(72px, 12.5vh, 108px);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -286,14 +346,14 @@
         @keyframes win-glow { to { box-shadow: 0 0 28px #ffe14d, inset 0 0 22px rgba(255, 225, 77, .65); } }
 
         .tile .icon {
-            height: 46px;
+            height: var(--tile-icon);
             display: flex;
             align-items: center;
             justify-content: center;
             filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .65));
         }
-        .tile .icon .suit { font-size: 46px; }
-        .tile .icon-svg { width: 46px; height: 46px; }
+        .tile .icon .suit { font-size: var(--tile-icon); }
+        .tile .icon-svg { width: var(--tile-icon); height: var(--tile-icon); }
         .tile .tile-label { line-height: 1.1; }
 
         /* Total staked on the symbol this round, by everyone. */
@@ -337,7 +397,7 @@
         .suit-black { color: #111; text-shadow: 0 0 1px #fff, 0 0 3px rgba(255, 255, 255, .7); }
 
         /* Dice */
-        .dice-area { position: relative; margin-top: 16px; height: 140px; }
+        .dice-area { position: relative; flex: 1 1 auto; min-height: 100px; max-height: 260px; margin-top: 7px; }
 
         .platform {
             position: absolute;
@@ -403,16 +463,19 @@
             pointer-events: none;
         }
 
-        .dice-area.has-3d-dice { height: 190px; margin-bottom: 44px; }
+        /* The 3D mat reaches 40px below the box (TABLE_ZONE_EXTRA_PX in dice-scene.js). */
+        .dice-area.has-3d-dice { min-height: 120px; margin-bottom: 40px; }
         .dice-area.has-3d-dice .platform { display: none; }
         .dice-area.has-3d-dice .dice-canvas { display: block; }
         .dice-area.has-3d-dice .dice-row { display: none; }
 
+        .play-controls { margin-top: auto; }
+
         .message {
-            min-height: 22px;
-            margin-top: 8px;
+            min-height: 20px;
+            margin-top: 6px;
             text-align: center;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 800;
             color: var(--gold-1);
         }
@@ -422,14 +485,14 @@
 
         /* Demo disclaimer */
         .demo-banner {
-            margin: 8px 18px 0;
-            padding: 6px 10px;
+            margin: 4px 16px 0;
+            padding: 4px 8px;
             border-radius: 8px;
             border: 1px dashed #ffb347;
             background: rgba(0, 0, 0, .55);
             color: #ffd9a0;
-            font-size: 11px;
-            line-height: 1.35;
+            font-size: 10px;
+            line-height: 1.3;
             text-align: center;
         }
         .demo-banner b { color: #ffe14d; }
@@ -499,6 +562,14 @@
         .bettor-list li.is-you { background: rgba(125, 255, 138, .12); }
         .bettor-list li.is-you .name { color: #7dff8a; }
         .bettor-list .empty { display: block; padding: 16px 12px; text-align: center; color: #c9a35a; }
+        .leaderboard-list { max-height: min(340px, 52dvh); }
+        .leaderboard-list li { grid-template-columns: 26px 1fr auto auto; }
+        .leaderboard-list .bets { color: #c9a35a; font-size: 11px; }
+        .leaderboard-list li:nth-child(1) .rank { color: #ffd700; }
+        .leaderboard-list li:nth-child(2) .rank { color: #e0e0e0; }
+        .leaderboard-list li:nth-child(3) .rank { color: #e8a060; }
+        .live-summary { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 14px; font-weight: 800; color: #fff; }
+        .live-summary .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #2ee25a; box-shadow: 0 0 6px #2ee25a; }
 
         /* Win popup */
         .win-pop {
@@ -855,8 +926,8 @@
             z-index: 4;
             display: block;
             width: calc(100% - 60px);
-            margin: 16px auto 0;
-            padding: 8px 0;
+            margin: 0 auto;
+            padding: 7px 0;
             border-radius: 12px;
             border: 2px solid #fff3a6;
             cursor: pointer;
@@ -873,27 +944,68 @@
         .place-bet:active { transform: translateY(3px); box-shadow: 0 2px 0 #8a5a06; }
         .place-bet:disabled { filter: grayscale(.7) brightness(.7); cursor: not-allowed; }
 
-        .history { display: flex; justify-content: center; gap: 6px; margin-top: 14px; min-height: 26px; }
-        .history .item {
+        /* Results history popup */
+        .history-list { list-style: none; display: grid; gap: 8px; margin-top: 14px; }
+        .history-list li {
             display: flex;
-            gap: 2px;
-            padding: 2px 6px;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, .9);
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(245, 200, 66, .25);
+            background: rgba(0, 0, 0, .35);
+            font-size: 13px;
+            color: #e9cf9a;
         }
-        .history .suit { font-size: 14px; text-shadow: none; }
-        .history .suit-white, .history .suit-black { color: #111; }
-        .history .icon-svg { width: 14px; height: 14px; }
-        .history .item.by-admin { outline: 2px solid #ff9f1a; }
-        .history .admin-tag { align-self: center; margin-left: 2px; font-size: 9px; font-weight: 700; color: #b45309; }
+        .history-list li:first-child { border-color: var(--gold-2); box-shadow: 0 0 12px rgba(245, 200, 66, .25); }
+        .history-list .round { flex: 1; font-weight: 800; color: #fff; }
+        .history-list .round small { display: block; font-size: 10.5px; font-weight: 600; color: #c9a35a; }
+        .history-list .faces { display: flex; gap: 5px; }
+        .history-list .face {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 7px;
+            background: #fff;
+            box-shadow: inset 0 -3px 0 #d8d0c0, 0 2px 4px rgba(0, 0, 0, .4);
+        }
+        .history-list .suit { font-size: 21px; text-shadow: none; }
+        .history-list .suit-white, .history-list .suit-black { color: #111; }
+        .history-list .icon-svg { width: 22px; height: 22px; }
+        .history-list .admin-tag { padding: 2px 6px; border-radius: 6px; background: #ff9f1a; color: #3a1600; font-size: 9.5px; font-weight: 800; }
+        .history-list .empty { justify-content: center; color: #c9a35a; }
+        .sheet-actions.is-single { grid-template-columns: 1fr; margin-top: 16px; }
+        .sheet-actions.is-single .sheet-cancel { padding: 10px 0; }
+
+        /* Shorter screens: drop the crown and shrink the title so the whole game still fits. */
+        @media (max-height: 760px) {
+            .header .crown { display: none; }
+            .title { font-size: 30px; }
+            .laurel { width: 24px; height: 34px; }
+            .demo-banner { font-size: 9.5px; }
+            .header .timer { margin-top: 2px; }
+            .board { gap: 8px; }
+            .tile { height: clamp(64px, 11.5vh, 100px); }
+            .dice-area.has-3d-dice { min-height: 92px; margin-bottom: 34px; }
+        }
+
+        @media (max-height: 640px) {
+            .stage { padding-top: 8px; }
+            .title { font-size: 24px; }
+            .laurel { display: none; }
+            .tile { --tile-icon: 24px; height: 64px; padding: 19px 4px 4px; gap: 1px; font-size: 12px; }
+            .tile .pot { font-size: 11px; padding: 2px 4px 1px; }
+            .tile .bet-badge { top: 19px; }
+            .dice-area.has-3d-dice { min-height: 80px; margin-bottom: 30px; }
+            .place-bet { font-size: 19px; padding: 5px 0; }
+            .message { margin-top: 4px; }
+        }
 
         @media (max-width: 400px) {
-            .title { font-size: 34px; }
-            .board { margin: 12px 22px 0; gap: 9px; }
-            .tile { height: 98px; }
-            .tile .icon { height: 40px; }
-            .tile .icon .suit { font-size: 40px; }
-            .tile .icon-svg { width: 40px; height: 40px; }
+            .board { margin: 8px 22px 0; gap: 9px; }
+            .history-button { right: 22px; padding: 4px 10px; font-size: 11.5px; }
+            .live-button { width: 50px; height: 50px; }
             .die { width: 74px; height: 74px; }
             .die .suit { font-size: 48px; }
             .die .icon-svg { width: 50px; height: 50px; }
@@ -936,13 +1048,11 @@
                 </div>
             </div>
 
-            <p class="demo-banner" role="note">
-                <b>Educational demo project.</b> No real money is involved and nothing here can be withdrawn.
-                Bot players are simulated and are included in the player counts, totals and name lists.
-                The admin can set a round's dice by hand; those results are marked "Set by admin".
-            </p>
-
             <header class="header">
+                <button type="button" class="live-button" id="liveButton" aria-haspopup="dialog" aria-controls="leaderboardDialog" aria-label="Live leaderboard">
+                    <span class="live-label"><span class="live-dot"></span>LIVE</span>
+                    <span class="live-count" id="liveCount">0</span>
+                </button>
                 <span class="crown">{!! $crownSvg !!}</span>
                 <div class="title-row">
                     <svg class="laurel left" viewBox="0 0 34 46" aria-hidden="true">
@@ -976,6 +1086,10 @@
             </section>
 
             <section class="dice-area" data-dice-3d data-dice-faces='@json(array_column($symbols, 'key'))'>
+                <button type="button" class="history-button" id="historyButton" aria-haspopup="dialog" aria-controls="historyDialog">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12 A8.5 8.5 0 1 0 6 6"/><path d="M3 3.5 V7.5 H7"/><path d="M12 7.5 V12 L15 14"/></svg>
+                    History
+                </button>
                 <div class="platform"></div>
                 <canvas class="dice-canvas" data-dice-canvas aria-label="Rolling dice"></canvas>
                 <div class="dice-row">
@@ -985,16 +1099,21 @@
                 </div>
             </section>
 
-
-            <section>
+            <section class="play-controls">
                 <button type="button" class="place-bet" id="placeBet" aria-haspopup="dialog" aria-controls="betDialog">PLACE BET</button>
 
                 <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p>
 
-                <div class="history" id="history"></div>
+                <p class="demo-banner" role="note">
+                    <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
+                    Bot players are simulated and are included in the player counts, totals and name lists.
+                    The admin can set a round's dice by hand; those results are marked "Set by admin".
+                </p>
             </section>
         </div>
     </main>
+
+    <x-bottom-nav />
 
     <div class="win-pop" id="winPop" role="alertdialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winAmountLine" hidden>
         <div class="win-card">
@@ -1095,6 +1214,45 @@
         </div>
     </dialog>
 
+    <dialog class="bet-dialog" id="leaderboardDialog" aria-labelledby="leaderboardDialogTitle">
+        <div class="bet-sheet">
+            <button type="button" class="sheet-close" data-close-leaderboard aria-label="Close">&times;</button>
+
+            <h2 class="sheet-title" id="leaderboardDialogTitle">Live Leaderboard</h2>
+            <p class="sheet-meta">Round #<b id="leaderboardRound">–</b> · biggest bets this round</p>
+            <p class="live-summary"><span class="live-dot"></span><span><span id="leaderboardCount">0</span> playing now</span></p>
+
+            <div class="bettors">
+                <div class="bettors-head"><span>Player</span><span>Bet</span></div>
+                <ol class="bettor-list leaderboard-list" id="leaderboardList" aria-label="Players in this round">
+                    <li><span class="empty">Loading...</span></li>
+                </ol>
+            </div>
+            <p class="symbol-info-note">Includes real players and simulated bot players.</p>
+
+            <div class="sheet-actions is-single">
+                <button type="button" class="sheet-cancel" data-close-leaderboard>Close</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="bet-dialog" id="historyDialog" aria-labelledby="historyDialogTitle">
+        <div class="bet-sheet">
+            <button type="button" class="sheet-close" data-close-history aria-label="Close">&times;</button>
+
+            <h2 class="sheet-title" id="historyDialogTitle">Result History</h2>
+            <p class="sheet-meta">Latest results, newest first</p>
+
+            <ol class="history-list" id="historyList" aria-label="Latest results">
+                <li class="empty">No results yet</li>
+            </ol>
+
+            <div class="sheet-actions is-single">
+                <button type="button" class="sheet-cancel" data-close-history>Close</button>
+            </div>
+        </div>
+    </dialog>
+
     <script>
         (() => {
             const SYMBOLS = @json(collect($symbols)->keyBy('key'));
@@ -1123,8 +1281,10 @@
                 lastPhase: null,
                 historyKey: '',
                 bettorsKey: '',
+                leaderboardKey: '',
                 isPolling: false,
                 isLoadingBettors: false,
+                isLoadingLeaderboard: false,
                 isSubmitting: false,
             };
 
@@ -1138,7 +1298,15 @@
                 dice: document.querySelectorAll('[data-die]'),
                 message: document.getElementById('message'),
                 placeBet: document.getElementById('placeBet'),
-                history: document.getElementById('history'),
+                liveButton: document.getElementById('liveButton'),
+                liveCount: document.getElementById('liveCount'),
+                leaderboardDialog: document.getElementById('leaderboardDialog'),
+                leaderboardRound: document.getElementById('leaderboardRound'),
+                leaderboardCount: document.getElementById('leaderboardCount'),
+                leaderboardList: document.getElementById('leaderboardList'),
+                historyButton: document.getElementById('historyButton'),
+                historyDialog: document.getElementById('historyDialog'),
+                historyList: document.getElementById('historyList'),
                 betDialog: document.getElementById('betDialog'),
                 betForm: document.getElementById('betForm'),
                 betAmount: document.getElementById('betAmount'),
@@ -1260,10 +1428,17 @@
                 }
 
                 state.historyKey = historyKey;
-                el.history.innerHTML = history
-                    .map(({ dice, set_by_admin: setByAdmin }) => setByAdmin
-                        ? `<span class="item by-admin" title="Result set by admin">${dice.map((face) => SYMBOLS[face].icon).join('')}<span class="admin-tag">ADMIN</span></span>`
-                        : `<span class="item">${dice.map((face) => SYMBOLS[face].icon).join('')}</span>`)
+                if (history.length === 0) {
+                    el.historyList.innerHTML = '<li class="empty">No results yet</li>';
+                    return;
+                }
+
+                el.historyList.innerHTML = history
+                    .map(({ round_id: roundId, dice, set_by_admin: setByAdmin }, index) => `<li>
+                        <span class="round">Round #${Number(roundId)}<small>${dice.map((face) => SYMBOLS[face].label).join(' · ')}</small></span>
+                        ${setByAdmin ? '<span class="admin-tag" title="Result set by admin">ADMIN</span>' : ''}
+                        <span class="faces">${dice.map((face) => `<span class="face">${SYMBOLS[face].icon}</span>`).join('')}</span>
+                    </li>`)
                     .join('');
             };
 
@@ -1311,6 +1486,10 @@
 
             const render = () => {
                 el.balance.textContent = formatRupees(state.balance);
+
+                const livePlayers = state.snapshot?.live_players ?? 0;
+                el.liveCount.textContent = formatRupees(livePlayers);
+                el.liveButton.setAttribute('aria-label', `Live leaderboard: ${livePlayers} playing now`);
 
                 const phase = currentPhase();
                 if (phase !== 'loading') {
@@ -1487,48 +1666,84 @@
                 }
             };
 
-            /* ---------- Who bet on a symbol ---------- */
+            /* ---------- Player lists (who bet on a symbol, live leaderboard) ---------- */
+
+            const textSpan = (className, text) => {
+                const span = document.createElement('span');
+                span.className = className;
+                span.textContent = text;
+
+                return span;
+            };
 
             /**
-             * Names come from other players, so the list is built with textContent (never innerHTML).
+             * Names come from other players, so the lists are built with textContent (never innerHTML).
+             *
+             * @param {HTMLElement} list
+             * @param {{name: string, amount: number, is_you: boolean, bets?: number}[]} players
+             * @param {string} emptyText
              */
+            const renderPlayerList = (list, players, emptyText) => {
+                if (players.length === 0) {
+                    const item = document.createElement('li');
+                    item.append(textSpan('empty', emptyText));
+                    list.replaceChildren(item);
+                    return;
+                }
+
+                list.replaceChildren(...players.map((player, index) => {
+                    const item = document.createElement('li');
+                    item.classList.toggle('is-you', player.is_you);
+                    item.append(
+                        textSpan('rank', `${index + 1}.`),
+                        textSpan('name', player.is_you ? `${player.name} (You)` : player.name),
+                    );
+                    if (player.bets !== undefined) {
+                        item.append(textSpan('bets', player.bets === 1 ? '1 bet' : `${player.bets} bets`));
+                    }
+                    item.append(textSpan('amount', `₹${formatRupees(player.amount)}`));
+
+                    return item;
+                }));
+            };
+
             const renderBettors = (bettors) => {
                 const bettorsKey = JSON.stringify(bettors);
                 if (bettorsKey === state.bettorsKey) {
                     return;
                 }
                 state.bettorsKey = bettorsKey;
+                renderPlayerList(el.symbolDialogBettors, bettors, 'No bets on this symbol yet. Be the first!');
+            };
 
-                if (bettors.length === 0) {
-                    const item = document.createElement('li');
-                    const empty = document.createElement('span');
-                    empty.className = 'empty';
-                    empty.textContent = 'No bets on this symbol yet. Be the first!';
-                    item.append(empty);
-                    el.symbolDialogBettors.replaceChildren(item);
+            const renderLeaderboard = (leaderboard) => {
+                el.leaderboardRound.textContent = leaderboard.round_id;
+                el.leaderboardCount.textContent = formatRupees(leaderboard.players_count);
+
+                const leaderboardKey = JSON.stringify(leaderboard.players);
+                if (leaderboardKey === state.leaderboardKey) {
+                    return;
+                }
+                state.leaderboardKey = leaderboardKey;
+                renderPlayerList(el.leaderboardList, leaderboard.players, 'Nobody has bet this round yet. Be the first!');
+            };
+
+            const loadLeaderboard = async () => {
+                if (!el.leaderboardDialog.open || state.isLoadingLeaderboard) {
                     return;
                 }
 
-                el.symbolDialogBettors.replaceChildren(...bettors.map((bettor, index) => {
-                    const item = document.createElement('li');
-                    item.classList.toggle('is-you', bettor.is_you);
-
-                    const rank = document.createElement('span');
-                    rank.className = 'rank';
-                    rank.textContent = `${index + 1}.`;
-
-                    const name = document.createElement('span');
-                    name.className = 'name';
-                    name.textContent = bettor.is_you ? `${bettor.name} (You)` : bettor.name;
-
-                    const amount = document.createElement('span');
-                    amount.className = 'amount';
-                    amount.textContent = `₹${formatRupees(bettor.amount)}`;
-
-                    item.append(rank, name, amount);
-
-                    return item;
-                }));
+                state.isLoadingLeaderboard = true;
+                try {
+                    const response = await fetch(CONFIG.leaderboardUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                    if (response.ok) {
+                        renderLeaderboard(await response.json());
+                    }
+                } catch (error) {
+                    /* The next poll tries again. */
+                } finally {
+                    state.isLoadingLeaderboard = false;
+                }
             };
 
             const loadBettors = async () => {
@@ -1605,6 +1820,39 @@
             });
 
             el.placeBet.addEventListener('click', openBetSheet);
+
+            el.liveButton.addEventListener('click', () => {
+                state.leaderboardKey = '';
+                el.leaderboardList.innerHTML = '<li><span class="empty">Loading...</span></li>';
+                el.leaderboardDialog.showModal();
+                el.leaderboardList.scrollTop = 0;
+                loadLeaderboard();
+            });
+
+            el.leaderboardDialog.querySelectorAll('[data-close-leaderboard]').forEach((button) => {
+                button.addEventListener('click', () => closeDialog(el.leaderboardDialog));
+            });
+
+            el.leaderboardDialog.addEventListener('click', (event) => {
+                if (event.target === el.leaderboardDialog) {
+                    closeDialog(el.leaderboardDialog);
+                }
+            });
+
+            el.historyButton.addEventListener('click', () => {
+                renderHistory();
+                el.historyDialog.showModal();
+            });
+
+            el.historyDialog.querySelectorAll('[data-close-history]').forEach((button) => {
+                button.addEventListener('click', () => closeDialog(el.historyDialog));
+            });
+
+            el.historyDialog.addEventListener('click', (event) => {
+                if (event.target === el.historyDialog) {
+                    closeDialog(el.historyDialog);
+                }
+            });
 
             el.betDialog.querySelectorAll('[data-close-bet]').forEach((button) => {
                 button.addEventListener('click', () => closeDialog(el.betDialog));
@@ -1733,6 +1981,7 @@
             poll();
             setInterval(poll, POLL_MS);
             setInterval(loadBettors, POLL_MS);
+            setInterval(loadLeaderboard, POLL_MS);
             setInterval(render, FRAME_MS);
         })();
     </script>

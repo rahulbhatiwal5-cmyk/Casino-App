@@ -26,6 +26,7 @@ class GameStateController extends Controller
             'server_time' => now()->getTimestampMs(),
             'round' => $this->presentRound($round),
             'totals' => $this->symbolTotals($round),
+            'live_players' => Bet::query()->whereBelongsTo($round)->distinct()->count('user_id'),
             'history' => $this->recentResults(),
             'player' => $request->user() ? $this->presentPlayer($request->user(), $round) : null,
         ]);
@@ -70,7 +71,7 @@ class GameStateController extends Controller
     }
 
     /**
-     * @return list<array{dice: list<string>, set_by_admin: bool}>
+     * @return list<array{round_id: int, dice: list<string>, set_by_admin: bool}>
      */
     private function recentResults(): array
     {
@@ -81,6 +82,7 @@ class GameStateController extends Controller
             ->limit(self::HISTORY_SIZE)
             ->get(['id', 'status', 'dice', 'admin_dice'])
             ->map(fn (Round $round): array => [
+                'round_id' => $round->id,
                 'dice' => $round->dice->map(fn (Symbol $face): string => $face->value)->values()->all(),
                 'set_by_admin' => $round->hasResultSetByAdmin(),
             ])

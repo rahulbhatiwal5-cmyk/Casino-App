@@ -47,5 +47,12 @@
         @case('hash')
             <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>
             @break
+        @case('at')
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9"/>
+            @break
+        @case('bank')
+            <path d="M3 10h18L12 4 3 10ZM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>
+            @break
     @endswitch
 </svg>

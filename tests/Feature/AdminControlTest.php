@@ -80,7 +80,7 @@ class AdminControlTest extends TestCase
         $this->assertSame($this->admin->id, $this->round->fresh()->admin_dice_set_by);
 
         $this->travel(2)->seconds();
-        $this->getJson(route('game.state'))->assertJsonPath('history.0', ['dice' => ['flag', 'flag', 'eent'], 'set_by_admin' => true]);
+        $this->getJson(route('game.state'))->assertJsonPath('history.0', ['round_id' => $this->round->id, 'dice' => ['flag', 'flag', 'eent'], 'set_by_admin' => true]);
     }
 
     public function test_admin_can_clear_the_picked_dice_so_the_round_rolls_randomly(): void

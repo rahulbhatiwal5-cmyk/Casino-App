@@ -6,8 +6,12 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BetController;
 use App\Http\Controllers\DepositRequestController;
 use App\Http\Controllers\GameStateController;
+use App\Http\Controllers\LiveLeaderboardController;
+use App\Http\Controllers\MyBetsController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SymbolBettorsController;
 use App\Http\Controllers\WalletController;
+use App\Http\Controllers\WithdrawalRequestController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +22,7 @@ Route::get('/', function () {
 Route::view('/jhindi-mindi', 'jhindi-mindi')->name('jhindi-mindi');
 Route::get('/game/state', GameStateController::class)->name('game.state');
 Route::get('/game/symbols/{symbol}/bettors', SymbolBettorsController::class)->name('game.symbols.bettors');
+Route::get('/game/leaderboard', LiveLeaderboardController::class)->name('game.leaderboard');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
@@ -34,6 +39,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet');
     Route::post('/wallet/deposits', [DepositRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.deposits.store');
+    Route::post('/wallet/withdrawals', [WithdrawalRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.withdrawals.store');
+
+    Route::get('/my-bets', MyBetsController::class)->name('my-bets');
+    Route::get('/profile', ProfileController::class)->name('profile');
+    Route::view('/earn-money', 'earn-money')->name('earn-money');
 });
 
 Route::bind('bot', fn (string $value): User => User::query()->bots()->findOrFail($value));
@@ -44,6 +54,10 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/deposits', [Admin\DepositRequestController::class, 'index'])->name('deposits.index');
     Route::post('/deposits/{depositRequest}/approve', [Admin\DepositRequestController::class, 'approve'])->name('deposits.approve');
     Route::post('/deposits/{depositRequest}/reject', [Admin\DepositRequestController::class, 'reject'])->name('deposits.reject');
+
+    Route::get('/withdrawals', [Admin\WithdrawalRequestController::class, 'index'])->name('withdrawals.index');
+    Route::post('/withdrawals/{withdrawalRequest}/approve', [Admin\WithdrawalRequestController::class, 'approve'])->name('withdrawals.approve');
+    Route::post('/withdrawals/{withdrawalRequest}/reject', [Admin\WithdrawalRequestController::class, 'reject'])->name('withdrawals.reject');
 
     Route::get('/bots', [Admin\BotController::class, 'index'])->name('bots.index');
     Route::post('/bots', [Admin\BotController::class, 'store'])->name('bots.store');

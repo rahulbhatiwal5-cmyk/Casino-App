@@ -54,6 +54,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<WithdrawalRequest, $this>
+     */
+    public function withdrawalRequests(): HasMany
+    {
+        return $this->hasMany(WithdrawalRequest::class);
+    }
+
+    /**
      * @return HasMany<DepositRequest, $this>
      */
     public function depositRequests(): HasMany

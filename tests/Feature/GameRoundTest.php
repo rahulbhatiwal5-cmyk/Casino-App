@@ -216,12 +216,12 @@ class GameRoundTest extends TestCase
         foreach (range(10, 5, -1) as $minutesAgo) {
             Round::factory()->settled(['taj', 'taj', 'taj'])->startingAt(now()->subMinutes($minutesAgo))->create();
         }
-        Round::factory()->settled(['flag', 'flag', 'flag'])->startingAt(now()->subMinutes(2))->create();
+        $latestShownRound = Round::factory()->settled(['flag', 'flag', 'flag'])->startingAt(now()->subMinutes(2))->create();
         Round::factory()->settled(['eent', 'eent', 'eent'])->startingAt(now()->subSeconds(58))->create();
 
         $history = $this->getJson(route('game.state'))->json('history');
 
         $this->assertCount(5, $history);
-        $this->assertSame(['dice' => ['flag', 'flag', 'flag'], 'set_by_admin' => false], $history[0]);
+        $this->assertSame(['round_id' => $latestShownRound->id, 'dice' => ['flag', 'flag', 'flag'], 'set_by_admin' => false], $history[0]);
     }
 }

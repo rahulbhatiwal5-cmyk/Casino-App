@@ -35,6 +35,17 @@ class JhindiMindiPageTest extends TestCase
         $response->assertSee('CONFIRM BET');
     }
 
+    public function test_live_leaderboard_and_history_buttons_frame_the_board_and_bottom_navigation_is_shown(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertSeeInOrder(['id="balance"', 'id="liveButton"', 'id="timer"', 'id="board"', 'id="historyButton"', 'id="placeBet"'], false);
+        $response->assertSee('id="leaderboardDialog"', false);
+        $response->assertSee('id="historyDialog"', false);
+        $response->assertSeeInOrder(['Home', 'Earn Money', 'My Bets', 'Wallet', 'Profile']);
+        $response->assertSee('href="'.route('jhindi-mindi').'" aria-current="page"', false);
+    }
+
     public function test_page_warns_that_it_is_a_demo_with_simulated_bots(): void
     {
         $response = $this->withoutVite()->get(route('jhindi-mindi'));
