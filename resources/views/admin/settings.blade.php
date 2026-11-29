@@ -26,4 +26,41 @@
             </div>
         </form>
     </x-admin.card>
+
+    <x-admin.card title="Deposit QR code (demo)" class="max-w-2xl">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <div class="flex shrink-0 flex-col items-center gap-2">
+                @if ($depositQrUrl)
+                    <img src="{{ $depositQrUrl }}" width="160" height="160" alt="Current demo QR picture" class="size-40 rounded-lg bg-white">
+                    <span class="text-xs text-stone-400">Shown on the wallet page</span>
+                @else
+                    <div class="flex size-40 items-center justify-center rounded-lg border border-dashed border-stone-700 px-3 text-center text-xs text-stone-500">No image yet. Players see the built-in fake pattern.</div>
+                @endif
+            </div>
+
+            <div class="flex flex-1 flex-col gap-4">
+                <p class="rounded-lg border border-amber-700/60 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+                    Demo only: the image is turned into a blocky mosaic and stamped <b>DEMO · DO NOT PAY</b> before it is saved.
+                    The original is never stored, so nobody can scan it to pay.
+                </p>
+
+                <form method="POST" action="{{ route('admin.settings.deposit-qr.update') }}" enctype="multipart/form-data" class="flex flex-col gap-3">
+                    @csrf
+                    <label for="qr_image" class="text-sm text-stone-400">QR image (PNG, JPG or WebP, up to 4 MB)</label>
+                    <input id="qr_image" type="file" name="qr_image" accept="image/png,image/jpeg,image/webp" required class="text-sm text-stone-300 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-stone-800 file:px-3 file:py-2 file:text-stone-100 hover:file:bg-stone-700">
+                    <div>
+                        <button type="submit" class="cursor-pointer rounded-md bg-amber-500 px-4 py-2 font-medium text-stone-950 hover:bg-amber-400">{{ $depositQrUrl ? 'Replace image' : 'Upload image' }}</button>
+                    </div>
+                </form>
+
+                @if ($depositQrUrl)
+                    <form method="POST" action="{{ route('admin.settings.deposit-qr.destroy') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="cursor-pointer text-sm text-red-400 hover:text-red-300">Remove image</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    </x-admin.card>
 </x-admin.layout>

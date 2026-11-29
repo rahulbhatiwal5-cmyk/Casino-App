@@ -51,6 +51,10 @@
             <circle cx="12" cy="12" r="4"/>
             <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9"/>
             @break
+        @case('gift')
+            <rect x="3" y="8" width="18" height="4" rx="1"/>
+            <path d="M5 12v8.5h14V12M12 8v12.5M12 8C10.5 4 7 4 7 6s2.5 2 5 2Zm0 0c1.5-4 5-4 5-2s-2.5 2-5 2Z"/>
+            @break
         @case('bank')
             <path d="M3 10h18L12 4 3 10ZM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>
             @break

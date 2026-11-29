@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'country_code', 'mobile', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -38,6 +40,56 @@ class User extends Authenticatable
     }
 
     /**
+     * Give every new account its own invite code.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            $user->referral_code ??= static::generateUniqueReferralCode();
+        });
+    }
+
+    /**
+     * An 8 character code no other account uses, e.g. "K7Q2ZP4M".
+     */
+    public static function generateUniqueReferralCode(): string
+    {
+        do {
+            $referralCode = Str::upper(Str::random(8));
+        } while (static::query()->where('referral_code', $referralCode)->exists());
+
+        return $referralCode;
+    }
+
+    /**
+     * The registration link this player shares to invite friends.
+     */
+    public function inviteLink(): string
+    {
+        return route('register', ['ref' => $this->referral_code]);
+    }
+
+    /**
+     * The player whose invite link this account signed up with.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by');
+    }
+
+    /**
+     * The players who signed up with this account's invite link.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function referredPlayers(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by');
+    }
+
+    /**
      * @return HasMany<Bet, $this>
      */
     public function bets(): HasMany
@@ -59,6 +111,14 @@ class User extends Authenticatable
     public function withdrawalRequests(): HasMany
     {
         return $this->hasMany(WithdrawalRequest::class);
+    }
+
+    /**
+     * @return HasMany<ProblemReport, $this>
+     */
+    public function problemReports(): HasMany
+    {
+        return $this->hasMany(ProblemReport::class);
     }
 
     /**

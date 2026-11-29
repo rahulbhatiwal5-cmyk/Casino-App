@@ -1,4 +1,11 @@
 <x-auth.layout title="Create Account" heading="Create Account" subtitle="Register to start playing & win real rewards">
+    <x-slot:styles>
+        <style>
+            .invite-note { margin: -4px 0 4px; font-size: 13px; text-align: center; color: var(--text-soft); }
+            .invite-note b { color: var(--gold-2); }
+        </style>
+    </x-slot:styles>
+
     <form method="POST" action="{{ route('register.store') }}" class="auth-form">
         @csrf
 
@@ -28,6 +35,11 @@
         <x-auth.field icon="lock" name="password" type="password" placeholder="Password" autocomplete="new-password" required />
 
         <x-auth.field icon="lock" name="password_confirmation" type="password" placeholder="Confirm Password" autocomplete="new-password" required />
+
+        <x-auth.field icon="gift" name="referral_code" placeholder="Invite Code (optional)" :value="$inviteCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        @if ($inviter)
+            <p class="invite-note">Invited by <b>{{ $inviter->name }}</b></p>
+        @endif
 
         <button type="submit" class="btn-gold">
             <x-auth.icon name="user-plus" />

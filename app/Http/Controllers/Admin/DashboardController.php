@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\DepositStatus;
+use App\Enums\ProblemReportStatus;
 use App\Enums\WithdrawalStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Bet;
 use App\Models\DepositRequest;
+use App\Models\ProblemReport;
 use App\Models\User;
 use App\Models\WithdrawalRequest;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +28,7 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'pendingDeposits' => DepositRequest::query()->where('status', DepositStatus::Pending)->count(),
             'pendingWithdrawals' => WithdrawalRequest::query()->where('status', WithdrawalStatus::Pending)->count(),
+            'openReports' => ProblemReport::query()->where('status', ProblemReportStatus::Open)->count(),
             'playerCount' => User::query()->players()->count(),
             'activeBotCount' => User::query()->bots()->active()->count(),
             'botCount' => User::query()->bots()->count(),

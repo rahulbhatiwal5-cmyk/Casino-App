@@ -704,5 +704,7 @@
             });
         });
     </script>
+
+    {{ $scripts ?? '' }}
 </body>
 </html>

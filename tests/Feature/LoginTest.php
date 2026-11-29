@@ -122,13 +122,13 @@ class LoginTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-    public function test_game_page_shows_logout_button_only_to_signed_in_players(): void
+    public function test_game_menu_shows_logout_button_only_to_signed_in_players(): void
     {
-        $this->withoutVite()->get(route('jhindi-mindi'))->assertDontSee('class="logout-button"', false);
+        $this->withoutVite()->get(route('jhindi-mindi'))->assertDontSee('class="menu-item is-logout"', false);
 
         $this->withoutVite()
             ->actingAs(User::factory()->create())
             ->get(route('jhindi-mindi'))
-            ->assertSee('class="logout-button"', false);
+            ->assertSee('class="menu-item is-logout"', false);
     }
 }

@@ -10,6 +10,7 @@ enum WalletTransactionType: string
     case AdminCredit = 'admin_credit';
     case Withdrawal = 'withdrawal';
     case WithdrawalRefund = 'withdrawal_refund';
+    case ReferralBonus = 'referral_bonus';
 
     /**
      * Label shown in the player's wallet history.
@@ -23,6 +24,7 @@ enum WalletTransactionType: string
             self::AdminCredit => 'Admin credit',
             self::Withdrawal => 'Withdrawal',
             self::WithdrawalRefund => 'Withdrawal refunded',
+            self::ReferralBonus => 'Invite bonus',
         };
     }
 }

@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ReviewDepositRequest
 {
-    public function __construct(private Wallet $wallet) {}
+    public function __construct(private Wallet $wallet, private ReferralRewards $referralRewards) {}
 
     public function approve(DepositRequest $depositRequest, User $admin): void
     {
@@ -34,6 +34,8 @@ class ReviewDepositRequest
                 $pendingRequest,
                 "Deposit approved (UTR {$pendingRequest->utr})",
             );
+
+            $this->referralRewards->rewardFirstDeposit($pendingRequest);
         });
     }
 

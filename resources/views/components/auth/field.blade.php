@@ -4,6 +4,7 @@
     'placeholder',
     'type' => 'text',
     'autocomplete' => null,
+    'value' => null,
 ])
 
 @php
@@ -23,7 +24,7 @@
             name="{{ $name }}"
             type="{{ $type }}"
             placeholder="{{ $placeholder }}"
-            @unless ($isPassword) value="{{ old($name) }}" @endunless
+            @unless ($isPassword) value="{{ old($name, $value) }}" @endunless
             @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
             @if ($hasError) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif
             {{ $attributes }}

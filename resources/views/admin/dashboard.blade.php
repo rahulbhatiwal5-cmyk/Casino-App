@@ -2,6 +2,7 @@
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
         <x-admin.stat label="Pending add money" :value="$pendingDeposits" :href="route('admin.deposits.index')" />
         <x-admin.stat label="Pending withdrawals" :value="$pendingWithdrawals" :href="route('admin.withdrawals.index')" />
+        <x-admin.stat label="Open reports" :value="$openReports" :href="route('admin.reports.index')" />
         <x-admin.stat label="Real players" :value="number_format($playerCount)" />
         <x-admin.stat label="Active bots" :value="$activeBotCount.' / '.$botCount" :href="route('admin.bots.index')" />
         <x-admin.stat label="Player balances" :value="'₹'.number_format($playerBalances)" />

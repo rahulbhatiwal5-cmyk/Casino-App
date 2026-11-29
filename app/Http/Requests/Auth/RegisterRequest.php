@@ -41,6 +41,7 @@ class RegisterRequest extends FormRequest
         $this->merge([
             'mobile' => preg_replace('/\D+/', '', (string) $this->input('mobile')),
             'email' => strtolower(trim((string) $this->input('email'))),
+            'referral_code' => strtoupper(trim((string) $this->input('referral_code'))) ?: null,
         ]);
     }
 
@@ -62,6 +63,11 @@ class RegisterRequest extends FormRequest
             ],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'referral_code' => [
+                'nullable',
+                'string',
+                Rule::exists(User::class, 'referral_code')->where('is_bot', false),
+            ],
         ];
     }
 
@@ -76,6 +82,7 @@ class RegisterRequest extends FormRequest
             'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'mobile.unique' => 'This mobile number is already registered.',
             'email.unique' => 'This email is already registered.',
+            'referral_code.exists' => 'This invite code is not valid. Check it or leave it empty.',
         ];
     }
 
@@ -90,6 +97,7 @@ class RegisterRequest extends FormRequest
             'name' => 'full name',
             'mobile' => 'mobile number',
             'email' => 'email address',
+            'referral_code' => 'invite code',
         ];
     }
 }

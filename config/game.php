@@ -73,6 +73,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Invite Bonuses (demo coins)
+    |--------------------------------------------------------------------------
+    |
+    | A player who shares their invite link gets "signup_bonus" coins when a
+    | friend registers with it, plus "first_deposit_percent" of that friend's
+    | first deposit once an admin approves it. Later deposits earn nothing.
+    |
+    */
+
+    'referral' => [
+        'signup_bonus' => 10,
+        'first_deposit_percent' => 20,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Bots
     |--------------------------------------------------------------------------
     |

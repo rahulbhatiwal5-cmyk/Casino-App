@@ -8,7 +8,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Everyone (real players and bots) playing the running round, biggest total bet first.
+ * Everyone (real players and bots) playing the running round, biggest total bet first,
+ * with each of their bets: the symbol it is on and how much.
  */
 class LiveLeaderboardController extends Controller
 {
@@ -28,14 +29,24 @@ class LiveLeaderboardController extends Controller
             ->with('user:id,name')
             ->get();
 
+        $betsByPlayer = Bet::query()
+            ->whereBelongsTo($round)
+            ->whereIn('user_id', $players->pluck('user_id'))
+            ->orderBy('id')
+            ->get(['user_id', 'symbol', 'amount'])
+            ->groupBy('user_id');
+
         return response()->json([
             'round_id' => $round->id,
             'players_count' => Bet::query()->whereBelongsTo($round)->distinct()->count('user_id'),
-            'players' => $players->map(fn (Bet $bet): array => [
-                'name' => $bet->user->name,
-                'amount' => (int) $bet->total_amount,
-                'bets' => (int) $bet->bets_count,
-                'is_you' => $bet->user_id === $request->user()?->id,
+            'players' => $players->map(fn (Bet $playerTotal): array => [
+                'name' => $playerTotal->user->name,
+                'amount' => (int) $playerTotal->total_amount,
+                'bets' => $betsByPlayer->get($playerTotal->user_id)
+                    ->map(fn (Bet $bet): array => ['symbol' => $bet->symbol->value, 'amount' => $bet->amount])
+                    ->values()
+                    ->all(),
+                'is_you' => $playerTotal->user_id === $request->user()?->id,
             ])->all(),
         ]);
     }

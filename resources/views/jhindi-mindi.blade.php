@@ -12,6 +12,37 @@
         ['key' => 'eent', 'label' => 'Eent', 'icon' => '<span class="suit suit-red">&#9830;</span>'],
     ];
 
+    $playerName = auth()->user()?->name ?? 'Guest';
+    $playerInitial = auth()->check() ? mb_strtoupper(mb_substr($playerName, 0, 1)) : '?';
+
+    $walletIconPath ='<path d="M4 7 C4 5.9 4.9 5 6 5 H17 V8"/><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M15 12.5 H20 V15.5 H15 C14.2 15.5 13.5 14.8 13.5 14 C13.5 13.2 14.2 12.5 15 12.5 Z"/>';
+
+    /**
+     * Side menu links. Icons are 24×24 stroke paths; "opens" names a dialog on this page instead of a URL.
+     *
+     * @var list<array{label: string, icon: string, href?: string, opens?: string}> $menuItems
+     */
+    $menuItems = auth()->check()
+        ? [
+            ['label' => 'My Profile', 'href' => route('profile'), 'icon' => '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5 C5.5 16.5 8.4 14.5 12 14.5 C15.6 14.5 18.5 16.5 19.5 20.5"/>'],
+            ['label' => 'Wallet', 'href' => route('wallet'), 'icon' => $walletIconPath],
+            ['label' => 'Add Money', 'href' => route('wallet'), 'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="M12 8 V16 M8 12 H16"/>'],
+            ['label' => 'Withdraw', 'href' => route('wallet', ['tab' => 'withdraw']), 'icon' => '<path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/>'],
+            ['label' => 'My Bets', 'href' => route('my-bets'), 'icon' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8 H15.5 M8.5 12 H15.5 M8.5 16 H12.5"/>'],
+            ['label' => 'Invite & Earn', 'href' => route('earn-money'), 'icon' => '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8C10.5 4 7 4 7 6s2.5 2 5 2Zm0 0c1.5-4 5-4 5-2s-2.5 2-5 2Z"/>'],
+            ['label' => 'Result History', 'opens' => 'historyDialog', 'icon' => '<path d="M3.5 12 A8.5 8.5 0 1 0 6 6"/><path d="M3 3.5 V7.5 H7"/><path d="M12 7.5 V12 L15 14"/>'],
+            ['label' => 'How to Play', 'href' => route('help').'#how-to-play', 'icon' => '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'],
+            ['label' => 'Help Center', 'href' => route('help'), 'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5 A2.5 2.5 0 1 1 12 12.5 V14"/><circle cx="12" cy="17" r=".8" fill="currentColor"/>'],
+            ['label' => 'Report a Problem', 'href' => route('report.create'), 'icon' => '<path d="M5 21 V4"/><path d="M5 4.5 H17 L14.5 8.5 L17 12.5 H5"/>'],
+        ]
+        : [
+            ['label' => 'Login', 'href' => route('login'), 'icon' => '<path d="M14 3h4.5A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="m9.5 16.5 4.5-4.5-4.5-4.5M14 12H2.5"/>'],
+            ['label' => 'Create Account', 'href' => route('register'), 'icon' => '<circle cx="9" cy="8" r="4"/><path d="M2 20.5 C3 16.5 5.6 14.5 9 14.5 C12.4 14.5 15 16.5 16 20.5"/><path d="M19 8 V14 M16 11 H22"/>'],
+            ['label' => 'Result History', 'opens' => 'historyDialog', 'icon' => '<path d="M3.5 12 A8.5 8.5 0 1 0 6 6"/><path d="M3 3.5 V7.5 H7"/><path d="M12 7.5 V12 L15 14"/>'],
+            ['label' => 'How to Play', 'href' => route('help').'#how-to-play', 'icon' => '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'],
+            ['label' => 'Help Center', 'href' => route('help'), 'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5 A2.5 2.5 0 1 1 12 12.5 V14"/><circle cx="12" cy="17" r=".8" fill="currentColor"/>'],
+        ];
+
     $chips = [
         ['value' => 10, 'color' => 'purple'],
         ['value' => 50, 'color' => 'orange'],
@@ -150,27 +181,209 @@
             margin-top: 6px;
         }
 
-        .balance {
-            padding: 4px 12px;
+        /* Left side of the top bar: player name chip and wallet balance. The menu button sits on the right. */
+        .topbar-player { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+        .player-chip {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            padding: 3px 12px 3px 3px;
             border-radius: 999px;
-            background: rgba(0, 0, 0, .5);
-            border: 1px solid var(--gold-3);
-            color: var(--gold-1);
+            border: 1.5px solid var(--gold-2);
+            background: linear-gradient(180deg, rgba(122, 26, 20, .9), rgba(42, 4, 5, .9));
+            box-shadow: 0 0 10px rgba(245, 200, 66, .3), inset 0 1px 0 rgba(255, 243, 166, .25);
         }
 
-        a.balance { text-decoration: none; }
+        .player-avatar {
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 50%, var(--gold-3) 100%);
+            box-shadow: 0 0 0 2px #3a0608, 0 0 0 3.5px var(--gold-2), 0 0 10px rgba(255, 214, 92, .6);
+            color: #4a1c00;
+            font-family: 'Lilita One', 'Poppins', sans-serif;
+            font-size: 16px;
+            line-height: 1;
+        }
 
-        .round-id { color: #e8b9b9; opacity: .8; }
+        .player-text { display: grid; min-width: 0; line-height: 1.05; }
+        .player-text small { font-size: 8.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #e9cf9a; }
 
-        .logout-button {
-            padding: 4px 12px;
-            border-radius: 999px;
-            background: rgba(0, 0, 0, .5);
-            border: 1px solid var(--gold-3);
+        .player-name {
+            min-width: 0;
+            max-width: 96px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: 'Lilita One', 'Poppins', sans-serif;
+            font-size: 15px;
+            letter-spacing: .02em;
+            background: linear-gradient(180deg, var(--gold-1) 15%, var(--gold-2) 55%, #d99a10 90%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 1px 0 #5a2a00);
+        }
+
+        .balance-add {
+            display: grid;
+            place-items: center;
+            width: 17px;
+            height: 17px;
+            margin-left: 2px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #8dff97, #2fa53c);
+            color: #06320c;
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .menu-button {
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: 1.5px solid var(--gold-2);
+            background: linear-gradient(180deg, #5c0c10, #2a0405);
+            box-shadow: 0 0 8px rgba(245, 200, 66, .25);
             color: var(--gold-1);
-            font: inherit;
             cursor: pointer;
         }
+        .menu-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+        .menu-button:focus-visible { outline: 2px solid var(--gold-1); outline-offset: 2px; }
+
+        .balance {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px 4px 7px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, .5);
+            border: 1px solid var(--gold-3);
+            color: var(--gold-1);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+        .balance svg { width: 16px; height: 16px; fill: none; stroke: var(--gold-2); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+        a.balance { text-decoration: none; }
+        a.balance:focus-visible { outline: 2px solid var(--gold-1); outline-offset: 2px; }
+
+        /* Current round number, centred just under the Flag tile. */
+        .round-badge {
+            align-self: center;
+            margin-top: 6px;
+            padding: 1px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(245, 200, 66, .55);
+            background: rgba(0, 0, 0, .5);
+            color: var(--gold-1);
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: .03em;
+            font-variant-numeric: tabular-nums;
+            position: relative;
+            z-index: 5;
+        }
+
+        /*
+         * Side menu: the dialog covers the screen and fades its own dark overlay in, while the panel
+         * slides in from the right edge of the game screen. JS toggles "is-open" one frame after
+         * showModal() so both transitions run, and waits for them before close(). Only opacity and
+         * transform animate (no blur), so it stays smooth over the live 3D dice.
+         */
+        .menu-dialog {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            max-height: none;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #fff;
+            overflow: hidden;
+        }
+        .menu-dialog::backdrop { background: transparent; }
+        .menu-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 0, 0, .72);
+            opacity: 0;
+            transition: opacity .3s ease;
+        }
+        .menu-panel {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: max(0px, calc((100% - 460px) / 2));
+            width: min(300px, 84vw);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 16px 12px 18px;
+            border-left: 2px solid var(--gold-2);
+            border-radius: 20px 0 0 20px;
+            background:
+                radial-gradient(ellipse 90% 40% at 100% 0%, #7a1a14 0%, transparent 70%),
+                linear-gradient(180deg, #4a0a0b 0%, #2b0506 60%, #1a0203 100%);
+            box-shadow: -12px 0 40px rgba(0, 0, 0, .6);
+            transform: translateX(calc(100% + 40px));
+            transition: transform .32s cubic-bezier(.32, .72, 0, 1);
+            will-change: transform;
+        }
+        .menu-dialog.is-open .menu-overlay { opacity: 1; }
+        .menu-dialog.is-open .menu-panel { transform: translateX(0); }
+        @media (prefers-reduced-motion: reduce) {
+            .menu-overlay, .menu-panel { transition: none; }
+        }
+
+        .menu-head { display: flex; align-items: center; gap: 10px; padding: 0 2px 14px; border-bottom: 1px solid rgba(245, 200, 66, .3); }
+        .menu-avatar { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 50%, var(--gold-3)); color: #3a1600; font-size: 20px; font-weight: 800; }
+        .menu-who { flex: 1; min-width: 0; display: grid; }
+        .menu-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+        .menu-who small { font-size: 11.5px; color: #e9cf9a; }
+        .menu-close { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--gold-3); background: rgba(0, 0, 0, .35); color: var(--gold-1); font-size: 20px; line-height: 1; cursor: pointer; }
+
+        .menu-list { display: grid; gap: 2px; margin-top: 10px; }
+        .menu-list form { display: contents; }
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 10px 10px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--gold-1);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .menu-item svg { flex-shrink: 0; width: 21px; height: 21px; fill: none; stroke: var(--gold-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .menu-item:hover { background: rgba(245, 200, 66, .12); }
+        .menu-item:focus-visible, .menu-close:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+        .menu-item.is-admin { color: #ffcf7a; }
+        .menu-item.is-logout { margin-top: 6px; border-top: 1px solid rgba(245, 200, 66, .2); border-radius: 0 0 10px 10px; color: #ffb3b3; }
+        .menu-item.is-logout svg { stroke: #ff8a8a; }
+        .menu-note { margin-top: auto; padding-top: 14px; font-size: 11px; text-align: center; color: #ffd9a0; }
+        .menu-note b { color: #ffe14d; }
 
         /* Header: title with the countdown centred under it, the live players button on the left. */
         .header { position: relative; text-align: center; margin-top: 4px; }
@@ -507,7 +720,7 @@
             color: var(--gold-1);
             text-decoration: none;
         }
-        .topbar-link:focus-visible, .logout-button:focus-visible { outline: 2px solid var(--gold-1); outline-offset: 2px; }
+        .topbar-link:focus-visible { outline: 2px solid var(--gold-1); outline-offset: 2px; }
 
         /* Symbol info popup (who bet on this symbol) */
         .symbol-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
@@ -563,8 +776,25 @@
         .bettor-list li.is-you .name { color: #7dff8a; }
         .bettor-list .empty { display: block; padding: 16px 12px; text-align: center; color: #c9a35a; }
         .leaderboard-list { max-height: min(340px, 52dvh); }
-        .leaderboard-list li { grid-template-columns: 26px 1fr auto auto; }
-        .leaderboard-list .bets { color: #c9a35a; font-size: 11px; }
+        .leaderboard-list li { row-gap: 5px; }
+        .leaderboard-list .bet-chips { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 5px; }
+        .leaderboard-list .bet-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px 2px 3px;
+            border-radius: 999px;
+            border: 1px solid rgba(245, 200, 66, .45);
+            background: linear-gradient(180deg, rgba(122, 26, 20, .75), rgba(42, 4, 5, .75));
+            font-size: 11.5px;
+            line-height: 1.2;
+        }
+        .leaderboard-list .bet-chip-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(145deg, #ffffff, #e6dcc8); box-shadow: 0 0 0 1px rgba(245, 200, 66, .6); }
+        .leaderboard-list .bet-chip-icon .suit { font-size: 14px; line-height: 1; text-shadow: none; }
+        .leaderboard-list .bet-chip-icon .suit-white, .leaderboard-list .bet-chip-icon .suit-black { color: #111; }
+        .leaderboard-list .bet-chip-icon .icon-svg { width: 15px; height: 15px; }
+        .leaderboard-list .bet-chip-label { color: #e9cf9a; font-weight: 600; }
+        .leaderboard-list .bet-chip-amount { color: var(--gold-1); font-weight: 800; font-variant-numeric: tabular-nums; }
         .leaderboard-list li:nth-child(1) .rank { color: #ffd700; }
         .leaderboard-list li:nth-child(2) .rank { color: #e0e0e0; }
         .leaderboard-list li:nth-child(3) .rank { color: #e8a060; }
@@ -1026,25 +1256,34 @@
 
         <div class="content">
             <div class="topbar">
-                @auth
-                    <a class="balance" href="{{ route('wallet') }}">Balance: ₹<span id="balance">{{ number_format(auth()->user()->balance) }}</span></a>
-                @else
-                    <span class="balance">Balance: ₹<span id="balance">0</span></span>
-                @endauth
-                <span class="round-id">Round #<span id="round">–</span></span>
-                <div class="topbar-actions">
+                <div class="topbar-player">
+                    <span class="player-chip">
+                        <span class="player-avatar" aria-hidden="true">{{ $playerInitial }}</span>
+                        <span class="player-text">
+                            <small>{{ auth()->check() ? 'Welcome' : 'Hello' }}</small>
+                            <span class="player-name" title="{{ $playerName }}">{{ $playerName }}</span>
+                        </span>
+                    </span>
                     @auth
-                        @can('access-admin')
-                            <a class="topbar-link" href="{{ route('admin.dashboard') }}">Admin</a>
-                        @endcan
-                        <a class="topbar-link" href="{{ route('wallet') }}">+ Add Money</a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="logout-button">Logout</button>
-                        </form>
+                        <a class="balance" href="{{ route('wallet') }}" aria-label="Wallet balance, add money">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">{!! $walletIconPath !!}</svg>
+                            <span>₹<span id="balance">{{ number_format(auth()->user()->balance) }}</span></span>
+                            <span class="balance-add" aria-hidden="true">+</span>
+                        </a>
                     @else
-                        <a class="topbar-link" href="{{ route('login') }}">Login</a>
+                        <span class="balance">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">{!! $walletIconPath !!}</svg>
+                            <span>₹<span id="balance">0</span></span>
+                        </span>
                     @endauth
+                </div>
+                <div class="topbar-actions">
+                    @guest
+                        <a class="topbar-link" href="{{ route('login') }}">Login</a>
+                    @endguest
+                    <button type="button" class="menu-button" id="menuButton" aria-haspopup="dialog" aria-controls="menuDialog" aria-label="Open menu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5 H20 M4 12 H20 M4 17.5 H20"/></svg>
+                    </button>
                 </div>
             </div>
 
@@ -1085,6 +1324,8 @@
                 @endforeach
             </section>
 
+            <p class="round-badge">Round #<span id="round">–</span></p>
+
             <section class="dice-area" data-dice-3d data-dice-faces='@json(array_column($symbols, 'key'))'>
                 <button type="button" class="history-button" id="historyButton" aria-haspopup="dialog" aria-controls="historyDialog">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12 A8.5 8.5 0 1 0 6 6"/><path d="M3 3.5 V7.5 H7"/><path d="M12 7.5 V12 L15 14"/></svg>
@@ -1114,6 +1355,59 @@
     </main>
 
     <x-bottom-nav />
+
+    <dialog class="menu-dialog" id="menuDialog" aria-label="Menu">
+        <div class="menu-overlay" data-close-menu></div>
+        <div class="menu-panel">
+            <div class="menu-head">
+                <span class="menu-avatar" aria-hidden="true">{{ $playerInitial }}</span>
+                <span class="menu-who">
+                    @auth
+                        <b>{{ auth()->user()->name }}</b>
+                        <small>Balance ₹<span data-menu-balance>{{ number_format(auth()->user()->balance) }}</span> · demo coins</small>
+                    @else
+                        <b>Guest</b>
+                        <small>Login to play and keep your coins</small>
+                    @endauth
+                </span>
+                <button type="button" class="menu-close" data-close-menu aria-label="Close menu">&times;</button>
+            </div>
+
+            <nav class="menu-list" aria-label="Main menu">
+                @foreach ($menuItems as $menuItem)
+                    @isset($menuItem['opens'])
+                        <button type="button" class="menu-item" data-menu-opens="{{ $menuItem['opens'] }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">{!! $menuItem['icon'] !!}</svg>
+                            <span>{{ $menuItem['label'] }}</span>
+                        </button>
+                    @else
+                        <a class="menu-item" href="{{ $menuItem['href'] }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">{!! $menuItem['icon'] !!}</svg>
+                            <span>{{ $menuItem['label'] }}</span>
+                        </a>
+                    @endisset
+                @endforeach
+
+                @auth
+                    @can('access-admin')
+                        <a class="menu-item is-admin" href="{{ route('admin.dashboard') }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L19.5 6 V11.5 C19.5 16 16.3 19.6 12 21 C7.7 19.6 4.5 16 4.5 11.5 V6 Z"/><path d="M9 12 L11.2 14.2 L15.2 10"/></svg>
+                            <span>Admin Panel</span>
+                        </a>
+                    @endcan
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="menu-item is-logout">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5.5A2.5 2.5 0 0 0 3 5.5v13A2.5 2.5 0 0 0 5.5 21H10"/><path d="m16 16.5 4.5-4.5L16 7.5M20.5 12H9"/></svg>
+                            <span>Logout</span>
+                        </button>
+                    </form>
+                @endauth
+            </nav>
+
+            <p class="menu-note"><b>Educational demo.</b> No real money is involved.</p>
+        </div>
+    </dialog>
 
     <div class="win-pop" id="winPop" role="alertdialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winAmountLine" hidden>
         <div class="win-card">
@@ -1223,7 +1517,7 @@
             <p class="live-summary"><span class="live-dot"></span><span><span id="leaderboardCount">0</span> playing now</span></p>
 
             <div class="bettors">
-                <div class="bettors-head"><span>Player</span><span>Bet</span></div>
+                <div class="bettors-head"><span>Player · Symbol</span><span>Total bet</span></div>
                 <ol class="bettor-list leaderboard-list" id="leaderboardList" aria-label="Players in this round">
                     <li><span class="empty">Loading...</span></li>
                 </ol>
@@ -1677,10 +1971,37 @@
             };
 
             /**
+             * One chip per bet: the symbol's icon and name, then the amount. The icon markup is this
+             * page's own (SYMBOLS); symbols the page doesn't know are skipped.
+             *
+             * @param {{symbol: string, amount: number}[]} bets
+             */
+            const betChips = (bets) => {
+                const chips = document.createElement('span');
+                chips.className = 'bet-chips';
+
+                bets.filter((bet) => SYMBOLS[bet.symbol]).forEach((bet) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'bet-chip';
+                    chip.dataset.symbol = bet.symbol;
+
+                    const icon = document.createElement('span');
+                    icon.className = 'bet-chip-icon';
+                    icon.setAttribute('aria-hidden', 'true');
+                    icon.innerHTML = SYMBOLS[bet.symbol].icon;
+
+                    chip.append(icon, textSpan('bet-chip-label', SYMBOLS[bet.symbol].label), textSpan('bet-chip-amount', `₹${formatRupees(bet.amount)}`));
+                    chips.append(chip);
+                });
+
+                return chips;
+            };
+
+            /**
              * Names come from other players, so the lists are built with textContent (never innerHTML).
              *
              * @param {HTMLElement} list
-             * @param {{name: string, amount: number, is_you: boolean, bets?: number}[]} players
+             * @param {{name: string, amount: number, is_you: boolean, bets?: {symbol: string, amount: number}[]}[]} players
              * @param {string} emptyText
              */
             const renderPlayerList = (list, players, emptyText) => {
@@ -1698,10 +2019,11 @@
                         textSpan('rank', `${index + 1}.`),
                         textSpan('name', player.is_you ? `${player.name} (You)` : player.name),
                     );
-                    if (player.bets !== undefined) {
-                        item.append(textSpan('bets', player.bets === 1 ? '1 bet' : `${player.bets} bets`));
-                    }
                     item.append(textSpan('amount', `₹${formatRupees(player.amount)}`));
+
+                    if (Array.isArray(player.bets)) {
+                        item.append(betChips(player.bets));
+                    }
 
                     return item;
                 }));
@@ -1842,6 +2164,64 @@
             el.historyButton.addEventListener('click', () => {
                 renderHistory();
                 el.historyDialog.showModal();
+            });
+
+            /* ---------- Side menu ---------- */
+
+            const menuDialog = document.getElementById('menuDialog');
+            const menuPanel = menuDialog.querySelector('.menu-panel');
+            const MENU_SLIDE_MS = 320;
+            let menuCloseTimer = null;
+
+            const openMenu = () => {
+                const menuBalance = menuDialog.querySelector('[data-menu-balance]');
+
+                if (menuBalance) {
+                    menuBalance.textContent = el.balance.textContent;
+                }
+
+                clearTimeout(menuCloseTimer);
+
+                if (! menuDialog.open) {
+                    menuDialog.showModal();
+                    menuPanel.scrollTop = 0;
+                }
+
+                /* Wait one frame so the closed position is painted before sliding in. */
+                requestAnimationFrame(() => requestAnimationFrame(() => menuDialog.classList.add('is-open')));
+            };
+
+            const closeMenu = ({ instantly = false } = {}) => {
+                if (! menuDialog.open) {
+                    return;
+                }
+
+                menuDialog.classList.remove('is-open');
+                clearTimeout(menuCloseTimer);
+
+                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                menuCloseTimer = setTimeout(() => menuDialog.close(), instantly || reducedMotion ? 0 : MENU_SLIDE_MS);
+            };
+
+            document.getElementById('menuButton').addEventListener('click', openMenu);
+
+            menuDialog.querySelectorAll('[data-close-menu]').forEach((closer) => {
+                closer.addEventListener('click', () => closeMenu());
+            });
+
+            /* Escape: slide out instead of the browser's instant close. */
+            menuDialog.addEventListener('cancel', (event) => {
+                event.preventDefault();
+                closeMenu();
+            });
+
+            menuDialog.addEventListener('close', () => menuDialog.classList.remove('is-open'));
+
+            menuDialog.querySelectorAll('[data-menu-opens="historyDialog"]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    closeMenu({ instantly: true });
+                    el.historyButton.click();
+                });
             });
 
             el.historyDialog.querySelectorAll('[data-close-history]').forEach((button) => {

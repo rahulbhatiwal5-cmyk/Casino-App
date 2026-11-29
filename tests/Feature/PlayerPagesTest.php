@@ -84,12 +84,4 @@ class PlayerPagesTest extends TestCase
             ->assertSeeInOrder(['2', 'Bets placed', '₹150', 'Total bet', '₹300', 'Total won'])
             ->assertSee('action="'.route('logout').'"', false);
     }
-
-    public function test_earn_money_page_says_it_is_coming_soon_and_uses_demo_coins(): void
-    {
-        $this->withoutVite()->actingAs(User::factory()->create())->get(route('earn-money'))
-            ->assertOk()
-            ->assertSee('Coming soon')
-            ->assertSee('no real money to earn or withdraw');
-    }
 }

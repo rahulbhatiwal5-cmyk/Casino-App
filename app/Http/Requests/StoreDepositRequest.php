@@ -35,9 +35,19 @@ class StoreDepositRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'integer', 'between:'.config('game.min_deposit').','.config('game.max_deposit')],
+            'amount' => self::amountRules(),
             'utr' => ['required', 'digits:12', Rule::unique(DepositRequest::class)],
         ];
+    }
+
+    /**
+     * Rules for the amount, shared with the wallet's "Next" step so both check the same limits.
+     *
+     * @return list<string>
+     */
+    public static function amountRules(): array
+    {
+        return ['required', 'integer', 'between:'.config('game.min_deposit').','.config('game.max_deposit')];
     }
 
     /**
