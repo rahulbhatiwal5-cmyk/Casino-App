@@ -11,6 +11,7 @@ enum WalletTransactionType: string
     case Withdrawal = 'withdrawal';
     case WithdrawalRefund = 'withdrawal_refund';
     case ReferralBonus = 'referral_bonus';
+    case WelcomeBonus = 'welcome_bonus';
 
     /**
      * Label shown in the player's wallet history.
@@ -25,6 +26,7 @@ enum WalletTransactionType: string
             self::Withdrawal => 'Withdrawal',
             self::WithdrawalRefund => 'Withdrawal refunded',
             self::ReferralBonus => 'Invite bonus',
+            self::WelcomeBonus => 'Welcome bonus',
         };
     }
 }

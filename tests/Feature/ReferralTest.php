@@ -42,7 +42,7 @@ class ReferralTest extends TestCase
 
         $newPlayer = User::firstWhere('email', 'rahul@example.com');
         $this->assertTrue($newPlayer->referrer->is($inviter));
-        $this->assertSame(0, $newPlayer->balance);
+        $this->assertSame(20, $newPlayer->balance);
         $this->assertSame(60, $inviter->fresh()->balance);
         $this->assertDatabaseHas('wallet_transactions', [
             'user_id' => $inviter->id,
@@ -54,12 +54,12 @@ class ReferralTest extends TestCase
         ]);
     }
 
-    public function test_registering_without_an_invite_code_pays_no_bonus(): void
+    public function test_registering_without_an_invite_code_pays_no_invite_bonus(): void
     {
         $this->post(route('register.store'), $this->validPayload())->assertRedirect(route('jhindi-mindi'));
 
         $this->assertNull(User::firstWhere('email', 'rahul@example.com')->referred_by);
-        $this->assertDatabaseCount('wallet_transactions', 0);
+        $this->assertDatabaseMissing('wallet_transactions', ['type' => WalletTransactionType::ReferralBonus]);
     }
 
     public function test_unknown_or_bot_invite_codes_are_rejected(): void

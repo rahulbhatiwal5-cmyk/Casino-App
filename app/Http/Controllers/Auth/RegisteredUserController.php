@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\WalletTransactionType;
 use App\Game\ReferralRewards;
+use App\Game\Wallet;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
@@ -26,20 +28,26 @@ class RegisteredUserController extends Controller
             'countryCodes' => RegisterRequest::COUNTRY_CODES,
             'inviteCode' => $inviteCode,
             'inviter' => $inviteCode === '' ? null : User::query()->players()->firstWhere('referral_code', $inviteCode),
+            'welcomeBonus' => (int) config('game.welcome_bonus'),
         ]);
     }
 
     /**
-     * Create the account, pay the inviter's bonus, sign the player in and send them to the game.
+     * Create the account, credit the welcome bonus, pay the inviter's bonus, sign the player in and send them to the game.
      */
-    public function store(RegisterRequest $request, ReferralRewards $referralRewards): RedirectResponse
+    public function store(RegisterRequest $request, Wallet $wallet, ReferralRewards $referralRewards): RedirectResponse
     {
-        $user = DB::transaction(function () use ($request, $referralRewards): User {
+        $user = DB::transaction(function () use ($request, $wallet, $referralRewards): User {
             $user = new User($request->safe()->only(['name', 'country_code', 'mobile', 'email', 'password']));
             $user->referred_by = $request->filled('referral_code')
                 ? User::query()->players()->where('referral_code', $request->validated('referral_code'))->value('id')
                 : null;
             $user->save();
+
+            $welcomeBonus = (int) config('game.welcome_bonus');
+            if ($welcomeBonus > 0) {
+                $wallet->credit($user, $welcomeBonus, WalletTransactionType::WelcomeBonus, description: 'Free coins for joining');
+            }
 
             $referralRewards->rewardSignup($user);
 

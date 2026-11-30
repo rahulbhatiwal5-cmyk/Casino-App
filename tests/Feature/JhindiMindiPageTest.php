@@ -46,6 +46,23 @@ class JhindiMindiPageTest extends TestCase
         $response->assertSee('href="'.route('jhindi-mindi').'" aria-current="page"', false);
     }
 
+    public function test_guests_are_sent_to_the_register_page_to_bet(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertSee('"registerUrl":'.json_encode(route('register')), false);
+        $response->assertSee('window.location.href = CONFIG.registerUrl;', false);
+        $response->assertSee("'REGISTER TO BET'", false);
+    }
+
+    public function test_timer_beeps_on_the_last_five_seconds(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertSee('const COUNTDOWN_BEEPS = 5;', false);
+        $response->assertSeeInOrder(['el.timer.classList.toggle', 'scheduleCountdownBeeps(round);'], false);
+    }
+
     public function test_page_warns_that_it_is_a_demo_with_simulated_bots(): void
     {
         $response = $this->withoutVite()->get(route('jhindi-mindi'));

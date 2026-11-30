@@ -3,8 +3,71 @@
         <style>
             .invite-note { margin: -4px 0 4px; font-size: 13px; text-align: center; color: var(--text-soft); }
             .invite-note b { color: var(--gold-2); }
+
+            /* Welcome bonus strip, just above the form. */
+            .bonus-strip {
+                position: relative;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin: -6px 0 16px;
+                padding: 10px 14px;
+                overflow: hidden;
+                border: 1.5px solid #ffd76a;
+                border-radius: 14px;
+                background: linear-gradient(100deg, #1f6b2a 0%, #2f9a3a 45%, #1f6b2a 100%);
+                box-shadow: 0 0 16px rgba(120, 255, 120, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
+            }
+
+            .bonus-strip::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%);
+                transform: translateX(-120%);
+                animation: bonus-shine 2.8s ease-in-out infinite;
+                pointer-events: none;
+            }
+
+            @keyframes bonus-shine { 60%, 100% { transform: translateX(120%); } }
+
+            .bonus-strip-icon {
+                display: grid;
+                place-items: center;
+                flex: none;
+                width: 42px;
+                height: 42px;
+                border-radius: 50%;
+                background: radial-gradient(circle at 35% 30%, #fff6b8, #f8c740 55%, #c4810f);
+                color: #5a2a00;
+                box-shadow: 0 0 10px rgba(255, 214, 92, .7);
+                animation: bonus-bounce 1.4s ease-in-out infinite;
+            }
+
+            .bonus-strip-icon svg { width: 24px; height: 24px; }
+
+            @keyframes bonus-bounce { 50% { transform: translateY(-3px) rotate(-6deg); } }
+
+            .bonus-strip-text { display: grid; line-height: 1.25; }
+            .bonus-strip-title { font-size: 16px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+            .bonus-strip-title b { color: #fff6b8; font-size: 19px; }
+            .bonus-strip-note { font-size: 11.5px; color: #e3ffe0; }
+
+            @media (prefers-reduced-motion: reduce) {
+                .bonus-strip::after, .bonus-strip-icon { animation: none; }
+            }
         </style>
     </x-slot:styles>
+
+    @if ($welcomeBonus > 0)
+        <div class="bonus-strip" role="note">
+            <span class="bonus-strip-icon"><x-auth.icon name="gift" /></span>
+            <span class="bonus-strip-text">
+                <span class="bonus-strip-title">Get <b>₹{{ number_format($welcomeBonus) }} FREE</b> on sign up!</span>
+                <span class="bonus-strip-note">Demo coins added to your wallet as soon as you register</span>
+            </span>
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('register.store') }}" class="auth-form">
         @csrf

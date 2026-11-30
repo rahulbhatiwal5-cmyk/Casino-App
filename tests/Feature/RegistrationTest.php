@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\WalletTransactionType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -46,6 +47,38 @@ class RegistrationTest extends TestCase
         $this->assertSame('9876543210', $user->mobile);
         $this->assertTrue(Hash::check('Secret@123', $user->password));
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_new_player_gets_twenty_free_coins_on_sign_up(): void
+    {
+        $this->post(route('register.store'), $this->validPayload())->assertRedirect(route('jhindi-mindi'));
+
+        $user = User::firstWhere('email', 'rahul@example.com');
+        $this->assertSame(20, $user->balance);
+        $this->assertDatabaseHas('wallet_transactions', [
+            'user_id' => $user->id,
+            'type' => WalletTransactionType::WelcomeBonus,
+            'amount' => 20,
+            'balance_after' => 20,
+        ]);
+    }
+
+    public function test_register_page_advertises_the_welcome_bonus(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSeeInOrder(['class="bonus-strip"', 'Get <b>₹20 FREE</b> on sign up!', 'Demo coins added to your wallet as soon as you register', '<form'], false);
+    }
+
+    public function test_welcome_bonus_can_be_turned_off(): void
+    {
+        config(['game.welcome_bonus' => 0]);
+
+        $this->get(route('register'))->assertDontSee('class="bonus-strip"', false);
+        $this->post(route('register.store'), $this->validPayload())->assertRedirect(route('jhindi-mindi'));
+
+        $this->assertSame(0, User::firstWhere('email', 'rahul@example.com')->balance);
+        $this->assertDatabaseCount('wallet_transactions', 0);
     }
 
     public function test_empty_registration_reports_every_required_field(): void

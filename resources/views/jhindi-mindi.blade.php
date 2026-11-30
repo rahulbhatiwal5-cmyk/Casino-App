@@ -50,11 +50,12 @@
         ['value' => 500, 'color' => 'red'],
     ];
 
-    /** @var array{stateUrl: string, betUrl: string, loginUrl: string, isSignedIn: bool, minBet: int, maxBetsPerRound: int, hopMs: int, bettorsUrl: string, leaderboardUrl: string} $gameConfig */
+    /** @var array{stateUrl: string, betUrl: string, loginUrl: string, registerUrl: string, isSignedIn: bool, minBet: int, maxBetsPerRound: int, hopMs: int, bettorsUrl: string, leaderboardUrl: string} $gameConfig */
     $gameConfig = [
         'stateUrl' => route('game.state'),
         'betUrl' => route('game.bets.store'),
         'loginUrl' => route('login'),
+        'registerUrl' => route('register'),
         'isSignedIn' => auth()->check(),
         'minBet' => config('game.min_bet'),
         'maxBetsPerRound' => config('game.max_bets_per_round'),
@@ -1058,26 +1059,7 @@
 
         .chips { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
 
-        .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-
-        .preset {
-            padding: 6px 0;
-            border-radius: 999px;
-            border: 1.5px solid rgba(245, 200, 66, .55);
-            background: rgba(0, 0, 0, .3);
-            color: var(--gold-1);
-            font-family: inherit;
-            font-weight: 800;
-            font-size: 12.5px;
-            cursor: pointer;
-        }
-
-        .preset:hover { background: rgba(245, 200, 66, .15); }
-
-        .sheet-payout { margin-top: 14px; text-align: center; font-size: 13px; color: #e9cf9a; }
-        .sheet-payout b { color: #7dff8a; }
-
-        .sheet-error { min-height: 20px; margin-top: 6px; text-align: center; font-size: 13px; font-weight: 800; color: #ff8a8a; }
+        .sheet-error { min-height: 20px; margin-top: 14px; text-align: center; font-size: 13px; font-weight: 800; color: #ff8a8a; }
 
         .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 6px; }
 
@@ -1095,7 +1077,6 @@
         .place-bet.sheet-confirm { width: 100%; margin: 0; font-size: 19px; }
 
         .sheet-symbol:focus-visible,
-        .preset:focus-visible,
         .chip:focus-visible,
         .step-btn:focus-visible,
         .sheet-close:focus-visible,
@@ -1346,9 +1327,9 @@
                 <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p>
 
                 <p class="demo-banner" role="note">
-                    <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
+                    {{-- <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
                     Bot players are simulated and are included in the player counts, totals and name lists.
-                    The admin can set a round's dice by hand; those results are marked "Set by admin".
+                    The admin can set a round's dice by hand; those results are marked "Set by admin". --}}
                 </p>
             </section>
         </div>
@@ -1444,7 +1425,7 @@
             <label class="sheet-label" for="betAmount">Bet amount</label>
             <div class="amount-field">
                 <button type="button" class="step-btn" data-amount-step="-10" aria-label="Decrease by ₹10">&minus;</button>
-                <span class="amount-input-wrap">₹<input id="betAmount" type="number" inputmode="numeric" min="10" step="1" value="100" autocomplete="off"></span>
+                <span class="amount-input-wrap">₹<input id="betAmount" type="number" inputmode="numeric" min="10" step="1" value="10" autocomplete="off"></span>
                 <button type="button" class="step-btn" data-amount-step="10" aria-label="Increase by ₹10">+</button>
             </div>
 
@@ -1456,14 +1437,6 @@
                 @endforeach
             </div>
 
-            <div class="presets">
-                <button type="button" class="preset" data-amount-preset="min">Min</button>
-                <button type="button" class="preset" data-amount-preset="half">½</button>
-                <button type="button" class="preset" data-amount-preset="double">2×</button>
-                <button type="button" class="preset" data-amount-preset="all-in">All in</button>
-            </div>
-
-            <p class="sheet-payout" id="sheetPayout"></p>
             <p class="sheet-error" id="sheetError" role="alert"></p>
 
             <div class="sheet-actions">
@@ -1556,6 +1529,8 @@
             const FRAME_MS = 200;
             /** Shortest hop, used when the page opens after the dice already landed. */
             const MIN_HOP_MS = 300;
+            /** A beep plays on each of the last this-many seconds of the round timer. */
+            const COUNTDOWN_BEEPS = 5;
             const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
 
             /*
@@ -1568,10 +1543,11 @@
                 balance: {{ auth()->user()?->balance ?? 0 }},
                 selectedSymbol: null,
                 infoSymbol: null,
-                amount: 100,
+                amount: 10,
                 idleRoundId: null,
                 thrownRoundId: null,
                 announcedRoundId: null,
+                beepedRoundId: null,
                 lastPhase: null,
                 historyKey: '',
                 bettorsKey: '',
@@ -1608,7 +1584,6 @@
                 sheetSymbols: document.querySelectorAll('[data-sheet-symbol]'),
                 sheetBalance: document.getElementById('sheetBalance'),
                 sheetTime: document.getElementById('sheetTime'),
-                sheetPayout: document.getElementById('sheetPayout'),
                 sheetError: document.getElementById('sheetError'),
                 symbolDialog: document.getElementById('symbolDialog'),
                 symbolDialogTitle: document.getElementById('symbolDialogTitle'),
@@ -1743,11 +1718,6 @@
                     button.setAttribute('aria-pressed', String(button.dataset.sheetSymbol === state.selectedSymbol));
                 });
                 el.betConfirm.disabled = state.isSubmitting;
-
-                const stake = Number.isInteger(state.amount) && state.amount > 0 ? state.amount : 0;
-                el.sheetPayout.innerHTML = stake > 0
-                    ? `Win <b>₹${formatRupees(stake * 2)}</b> to <b>₹${formatRupees(stake * 4)}</b> if your symbol lands on 1–3 dice`
-                    : 'Enter an amount to see your possible win';
             };
 
             const renderSymbolDialog = () => {
@@ -1775,7 +1745,69 @@
                 }
 
                 el.symbolDialogBet.disabled = CONFIG.isSignedIn && !canBet();
-                el.symbolDialogBet.textContent = CONFIG.isSignedIn ? `BET ON ${SYMBOLS[symbol].label.toUpperCase()}` : 'LOGIN TO BET';
+                el.symbolDialogBet.textContent = CONFIG.isSignedIn ? `BET ON ${SYMBOLS[symbol].label.toUpperCase()}` : 'REGISTER TO BET';
+            };
+
+            /* ---------- Countdown beeps (5, 4, 3, 2, 1) ---------- */
+
+            /** Browsers only allow sound after the player touches the page, so audio starts on the first tap or key press. */
+            let countdownAudio = null;
+            const unlockCountdownAudio = () => {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) {
+                    return;
+                }
+
+                try {
+                    countdownAudio ??= new AudioContextClass();
+                    if (countdownAudio.state === 'suspended') {
+                        countdownAudio.resume();
+                    }
+                } catch (error) {
+                    countdownAudio = null;
+                }
+            };
+            /* Firefox only lets audio start on click, pointerup, touchend or keydown; Chrome also accepts pointerdown. */
+            ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown'].forEach((type) => document.addEventListener(type, unlockCountdownAudio, { capture: true, passive: true }));
+
+            /** A race-start beep: short and low for 5 to 2, long and high for 1. */
+            const playCountdownBeep = (atSeconds, isLast) => {
+                const oscillator = countdownAudio.createOscillator();
+                const volume = countdownAudio.createGain();
+                const lengthSeconds = isLast ? 0.75 : 0.25;
+
+                oscillator.type = 'square';
+                oscillator.frequency.value = isLast ? 880 : 440;
+                volume.gain.setValueAtTime(0.0001, atSeconds);
+                volume.gain.exponentialRampToValueAtTime(0.06, atSeconds + 0.002);
+                volume.gain.exponentialRampToValueAtTime(0.0001, atSeconds + lengthSeconds);
+                oscillator.connect(volume).connect(countdownAudio.destination);
+                oscillator.start(atSeconds);
+                oscillator.stop(atSeconds + lengthSeconds + 0.02);
+            };
+
+            /**
+             * Once per round, just before the timer shows 5, queue a beep for each second still to come.
+             * They run on the audio clock, so each beep lands exactly when its number appears.
+             */
+            const scheduleCountdownBeeps = (round) => {
+                if (!countdownAudio || countdownAudio.state !== 'running' || document.hidden || state.beepedRoundId === round.id) {
+                    return;
+                }
+
+                const msLeft = round.result_at - serverNow();
+                if (msLeft <= 0 || msLeft > (COUNTDOWN_BEEPS + 1) * 1000) {
+                    return;
+                }
+
+                state.beepedRoundId = round.id;
+                for (let secondsLeft = COUNTDOWN_BEEPS; secondsLeft >= 1; secondsLeft--) {
+                    const delayMs = msLeft - secondsLeft * 1000;
+                    if (delayMs < -150) {
+                        continue;
+                    }
+                    playCountdownBeep(countdownAudio.currentTime + Math.max(0, delayMs) / 1000, secondsLeft === 1);
+                }
             };
 
             const render = () => {
@@ -1792,6 +1824,7 @@
                     el.time.textContent = formatClock(secondsUntil(round.result_at));
                     el.timerLabel.textContent = { betting: 'Next Result in:', locked: 'Bets closed:', result: 'Result!' }[phase];
                     el.timer.classList.toggle('urgent', phase === 'locked');
+                    scheduleCountdownBeeps(round);
                 }
 
                 if (state.lastPhase === 'betting' && phase === 'locked') {
@@ -2100,7 +2133,7 @@
 
             const openBetSheet = () => {
                 if (!CONFIG.isSignedIn) {
-                    window.location.href = CONFIG.loginUrl;
+                    window.location.href = CONFIG.registerUrl;
                     return;
                 }
                 if (!canBet()) {
@@ -2273,17 +2306,6 @@
 
             el.betDialog.querySelectorAll('[data-add-amount]').forEach((chip) => chip.addEventListener('click', () => {
                 setAmount(currentAmount() + Number(chip.dataset.addAmount));
-            }));
-
-            const presets = {
-                'min': () => CONFIG.minBet,
-                'half': () => Math.max(CONFIG.minBet, Math.floor(currentAmount() / 2)),
-                'double': () => Math.max(CONFIG.minBet, currentAmount() * 2),
-                'all-in': () => state.balance,
-            };
-
-            el.betDialog.querySelectorAll('[data-amount-preset]').forEach((button) => button.addEventListener('click', () => {
-                setAmount(presets[button.dataset.amountPreset]());
             }));
 
             /**
