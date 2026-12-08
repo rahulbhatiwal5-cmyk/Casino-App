@@ -70,6 +70,15 @@ class RegistrationTest extends TestCase
             ->assertSeeInOrder(['class="bonus-strip"', 'Get <b>₹20 FREE</b> on sign up!', 'Demo coins added to your wallet as soon as you register', '<form'], false);
     }
 
+    public function test_register_page_links_guests_to_watch_the_live_game(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSeeInOrder(['</form>', 'href="'.route('jhindi-mindi').'" class="btn-watch-game"', 'Watch Live Game', route('login')], false);
+
+        $this->get(route('jhindi-mindi'))->assertOk();
+    }
+
     public function test_welcome_bonus_can_be_turned_off(): void
     {
         config(['game.welcome_bonus' => 0]);

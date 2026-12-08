@@ -90,6 +90,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Invite rewards this player earned, claimed or still waiting to be claimed.
+     *
+     * @return HasMany<ReferralReward, $this>
+     */
+    public function referralRewards(): HasMany
+    {
+        return $this->hasMany(ReferralReward::class);
+    }
+
+    /**
      * @return HasMany<Bet, $this>
      */
     public function bets(): HasMany

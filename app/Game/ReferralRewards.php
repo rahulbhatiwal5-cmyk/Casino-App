@@ -3,19 +3,20 @@
 namespace App\Game;
 
 use App\Enums\DepositStatus;
-use App\Enums\WalletTransactionType;
+use App\Enums\ReferralRewardReason;
 use App\Models\DepositRequest;
 use App\Models\User;
 
 /**
- * Pays invite bonuses (in demo coins) to the player whose invite link a new account signed up with.
+ * Records invite rewards (in demo coins) for the player whose invite link a new account signed up with.
+ *
+ * Nothing is paid straight away: each reward waits on the Earn Money page until the inviter
+ * claims it, see ClaimReferralRewards.
  */
 class ReferralRewards
 {
-    public function __construct(private Wallet $wallet) {}
-
     /**
-     * Credit the inviter the flat sign-up bonus for a friend who just registered.
+     * Record the flat sign-up reward for a friend who just registered.
      */
     public function rewardSignup(User $newPlayer): void
     {
@@ -26,17 +27,16 @@ class ReferralRewards
             return;
         }
 
-        $this->wallet->credit(
-            $referrer,
-            $signupBonus,
-            WalletTransactionType::ReferralBonus,
-            $newPlayer,
-            "{$newPlayer->name} joined with your invite link",
-        );
+        $referrer->referralRewards()->create([
+            'invited_player_id' => $newPlayer->getKey(),
+            'reason' => ReferralRewardReason::Signup,
+            'amount' => $signupBonus,
+            'description' => "{$newPlayer->name} joined with your invite link",
+        ]);
     }
 
     /**
-     * Credit the inviter a share of the friend's deposit, but only for that friend's first approved deposit.
+     * Record a share of the friend's deposit, but only for that friend's first approved deposit.
      *
      * Must run inside the transaction that approves the deposit, after its status was set to approved.
      */
@@ -61,12 +61,11 @@ class ReferralRewards
             return;
         }
 
-        $this->wallet->credit(
-            $referrer,
-            $depositBonus,
-            WalletTransactionType::ReferralBonus,
-            $approvedDeposit,
-            "{$bonusPercent}% of {$depositor->name}'s first deposit of ₹".number_format($approvedDeposit->amount),
-        );
+        $referrer->referralRewards()->create([
+            'invited_player_id' => $depositor->getKey(),
+            'reason' => ReferralRewardReason::FirstDeposit,
+            'amount' => $depositBonus,
+            'description' => "{$bonusPercent}% of {$depositor->name}'s first deposit of ₹".number_format($approvedDeposit->amount),
+        ]);
     }
 }

@@ -21,6 +21,8 @@ class BotController extends Controller
 
     private const MAX_CREDIT = 1000000;
 
+    private const MAX_NAME_LENGTH = 50;
+
     /**
      * Bot settings form and the list of bot players.
      */
@@ -66,6 +68,19 @@ class BotController extends Controller
         User::query()->bots()->update(['is_active' => $validated['is_active']]);
 
         return back()->with('status', 'All bots are now '.($validated['is_active'] ? 'active' : 'inactive').'.');
+    }
+
+    /**
+     * Change the name a bot shows to players.
+     */
+    public function rename(Request $request, User $bot): RedirectResponse
+    {
+        $validated = $request->validate(['name' => ['required', 'string', 'max:'.self::MAX_NAME_LENGTH]]);
+
+        $oldName = $bot->name;
+        $bot->forceFill(['name' => $validated['name']])->save();
+
+        return back()->with('status', "Renamed {$oldName} to {$bot->name}.");
     }
 
     /**

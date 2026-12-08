@@ -17,13 +17,14 @@ class WithdrawalRequestTest extends TestCase
         $this->post(route('wallet.withdrawals.store'), ['amount' => 500, 'upi_id' => 'me@demo'])->assertRedirect(route('login'));
     }
 
-    public function test_withdraw_tab_shows_the_demo_warning_and_withdraw_form(): void
+    public function test_withdraw_page_shows_the_demo_warning_and_withdraw_form(): void
     {
-        $response = $this->withoutVite()->actingAs(User::factory()->withBalance(1500)->create())->get(route('wallet', ['tab' => 'withdraw']));
+        $response = $this->withoutVite()->actingAs(User::factory()->withBalance(1500)->create())->get(route('wallet.withdrawals.create'));
 
         $response->assertOk();
         $response->assertSee('no real money is ever paid out');
-        $response->assertSee('href="'.route('wallet', ['tab' => 'withdraw']).'" aria-current="page"', false);
+        $response->assertSee('Balance: ₹1,500');
+        $response->assertSee('href="'.route('wallet').'"', false);
         $response->assertSee('You can withdraw up to');
         $response->assertSeeInOrder(['name="amount"', 'name="upi_id"', 'Request withdrawal'], false);
         $response->assertDontSee('name="utr"', false);
@@ -35,7 +36,7 @@ class WithdrawalRequestTest extends TestCase
 
         $response = $this->actingAs($player)->post(route('wallet.withdrawals.store'), ['amount' => 600, 'upi_id' => ' Rahul.Demo@Demo ']);
 
-        $response->assertRedirect(route('wallet', ['tab' => 'withdraw']));
+        $response->assertRedirect(route('wallet.withdrawals.create'));
         $response->assertSessionHas('status', 'Withdrawal of ₹600 requested. The coins are on hold until the admin reviews it.');
         $this->assertSame(900, $player->fresh()->balance);
         $this->assertDatabaseHas('withdrawal_requests', ['user_id' => $player->id, 'amount' => 600, 'upi_id' => 'rahul.demo@demo', 'status' => 'pending']);
@@ -52,7 +53,7 @@ class WithdrawalRequestTest extends TestCase
         $player = User::factory()->withBalance(900)->create();
         WithdrawalRequest::factory()->for($player)->create(['amount' => 600, 'upi_id' => 'rahul@demo']);
 
-        $this->withoutVite()->actingAs($player)->get(route('wallet', ['tab' => 'withdraw']))
+        $this->withoutVite()->actingAs($player)->get(route('wallet.withdrawals.create'))
             ->assertSee('₹600 is on hold')
             ->assertSee('To rahul@demo')
             ->assertDontSee('Request withdrawal');

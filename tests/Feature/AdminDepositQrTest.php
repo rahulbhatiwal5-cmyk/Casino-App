@@ -100,16 +100,16 @@ class AdminDepositQrTest extends TestCase
         $this->actingAs($admin)->post(route('admin.settings.deposit-qr.update'), ['qr_image' => UploadedFile::fake()->image('qr.png', 300, 300)]);
         $storedPath = GameSetting::current()->deposit_qr_path;
 
-        $this->withoutVite()->actingAs($player)->get(route('wallet'))
+        $this->withoutVite()->actingAs($player)->get(route('wallet.deposits.create', ['step' => 'pay', 'amount' => 500]))
             ->assertSee('src="'.Storage::disk('public')->url($storedPath).'"', false)
-            ->assertSee("the QR picture is a fake that can't be scanned");
+            ->assertSee("the QR picture is a fake that can't be scanned", false);
 
         $this->actingAs($admin)->delete(route('admin.settings.deposit-qr.destroy'))->assertSessionHas('status');
 
         $this->assertNull(GameSetting::current()->deposit_qr_path);
         $this->assertSame([], Storage::disk('public')->allFiles());
-        $this->withoutVite()->actingAs($player)->get(route('wallet'))
-            ->assertDontSee('qr-demo-image')
+        $this->withoutVite()->actingAs($player)->get(route('wallet.deposits.create', ['step' => 'pay', 'amount' => 500]))
+            ->assertDontSee('<img class="qr-demo-image"', false)
             ->assertSee('Demo QR code (not a real payment code)');
     }
 }

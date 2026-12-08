@@ -1,71 +1,99 @@
 @php
+    $requestStatusLabels = ['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'];
+
     /*
-     * A fake, QR-looking pattern so the "scan & pay" step can be practised without any real payment details.
+     * Group this page of wallet history under "Today", "Yesterday" or the date.
      */
-    $qrSize = 25;
-    $isFinder = fn (int $row, int $column): bool => ($row < 7 || $row >= $qrSize - 7) && $column < 7 || $row < 7 && $column >= $qrSize - 7;
-    $qrModules = [];
-    mt_srand(crc32('jhindi-mindi-demo'));
-    for ($row = 0; $row < $qrSize; $row++) {
-        for ($column = 0; $column < $qrSize; $column++) {
-            if (! $isFinder($row, $column) && mt_rand(0, 1) === 1) {
-                $qrModules[] = [$column, $row];
-            }
-        }
-    }
-    mt_srand();
+    $transactionsByDay = $selectedHistory === 'all'
+        ? $historyItems->getCollection()->groupBy(fn ($transaction): string => match (true) {
+            $transaction->created_at->isToday() => 'Today',
+            $transaction->created_at->isYesterday() => 'Yesterday',
+            default => $transaction->created_at->format('d M Y'),
+        })
+        : collect();
 
-    $statusColors = ['pending' => '#ffd36b', 'approved' => '#7dff8a', 'rejected' => '#ff8a8a'];
-    $withdrawalStatusLabels = ['pending' => 'On hold', 'approved' => 'Approved (demo)', 'rejected' => 'Rejected · refunded'];
+    $emptyMessages = [
+        'all' => 'No transactions yet. Add money to get started.',
+        'deposits' => 'No add money requests yet.',
+        'withdrawals' => 'No withdrawals yet.',
+        'bets' => 'No bets yet. Play a round to see your bets here.',
+    ];
 
-    /** @var array<string, string> $tabs */
-    $tabs = ['add' => 'Add Money', 'withdraw' => 'Withdraw'];
+    $itemNouns = ['all' => 'transaction', 'deposits' => 'request', 'withdrawals' => 'request', 'bets' => 'bet'];
 @endphp
 
-<x-auth.layout title="Wallet" heading="Wallet" subtitle="Balance: ₹{{ number_format($player->balance) }}" :with-bottom-nav="true">
+<x-auth.layout title="Wallet" heading="Wallet" subtitle="Your demo coins and every transaction" :with-bottom-nav="true">
     <x-slot:styles>
         <style>
             .wallet-banner { margin-bottom: 14px; padding: 8px 10px; border-radius: 10px; border: 1px dashed #ffb347; background: rgba(0, 0, 0, .4); color: #ffd9a0; font-size: 12.5px; text-align: center; line-height: 1.4; }
             .wallet-banner b { color: #ffe14d; }
             .wallet-status { margin-bottom: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(40, 120, 50, .35); border: 1px solid #7dff8a; color: #d7ffd9; font-size: 14px; text-align: center; }
-            .wallet-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; padding: 4px; border-radius: 14px; border: 1.5px solid rgba(245, 200, 66, .45); background: rgba(0, 0, 0, .35); }
-            .wallet-tab { padding: 9px 0; border-radius: 10px; text-align: center; text-decoration: none; font-size: 15px; font-weight: 800; color: var(--text-soft); }
-            .wallet-tab[aria-current="page"] { background: linear-gradient(180deg, #fff2b0 0%, #ffd65c 40%, #e39a14 100%); color: #3a1600; box-shadow: 0 2px 0 #a5650a; }
-            .wallet-tab:focus-visible { outline: 2px solid #ffe14d; outline-offset: 2px; }
-            .wallet-step { margin: 4px 0 10px; font-size: 15px; font-weight: 600; color: var(--cream); }
 
-            /* Add money: step indicator */
-            .deposit-steps { list-style: none; display: flex; align-items: center; gap: 8px; margin: 0 4px 16px; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--text-soft); }
-            .deposit-steps li { display: flex; align-items: center; gap: 6px; opacity: .65; }
-            .deposit-steps li.is-active, .deposit-steps li.is-done { opacity: 1; }
-            .deposit-steps li.is-active { color: var(--gold-2); }
-            .deposit-steps .dot { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(245, 200, 66, .6); background: rgba(0, 0, 0, .35); font-size: 12px; font-weight: 800; }
-            .deposit-steps .is-active .dot { border-color: transparent; background: linear-gradient(180deg, #fff2b0, #ffd65c 45%, #e39a14); color: #3a1600; box-shadow: 0 0 10px rgba(255, 214, 92, .6); }
-            .deposit-steps .is-done .dot { border-color: transparent; background: linear-gradient(180deg, #8dff97, #2fa53c); color: #06320c; }
-            .deposit-steps .line { flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(245, 200, 66, .7), rgba(245, 200, 66, .15)); opacity: 1; }
+            /* Balance card */
+            .balance-hero { position: relative; overflow: hidden; padding: 18px 16px 16px; border-radius: 20px; border: 1.5px solid rgba(255, 225, 120, .8); background: radial-gradient(ellipse 90% 70% at 100% 0%, rgba(255, 214, 92, .28), transparent 60%), radial-gradient(ellipse 70% 80% at 0% 100%, rgba(255, 90, 60, .22), transparent 65%), linear-gradient(160deg, #2a0405 0%, #4b0a0c 55%, #1c0203 100%); box-shadow: 0 10px 26px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 240, 180, .25); }
+            .balance-hero::after { content: ""; position: absolute; top: -40%; left: -60%; width: 40%; height: 180%; background: linear-gradient(90deg, transparent, rgba(255, 240, 190, .14), transparent); transform: rotate(18deg); animation: balance-shine 5s ease-in-out infinite; pointer-events: none; }
+            .balance-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+            .balance-label { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--cream); opacity: .9; }
+            .balance-chip { flex-shrink: 0; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255, 211, 107, .55); background: rgba(0, 0, 0, .35); font-size: 11px; font-weight: 600; color: #ffd36b; }
+            .balance-amount { display: flex; align-items: baseline; gap: 4px; margin: 6px 0 2px; font-family: 'Lilita One', 'Poppins', sans-serif; font-size: clamp(38px, 12vw, 48px); line-height: 1.05; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff6c2 10%, #f8c740 55%, #c4810f 95%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(60, 20, 0, .8)); }
+            .balance-amount small { font-size: .6em; }
+            .balance-owner { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-soft); opacity: .85; }
+            .balance-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+            .wallet-action { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 10px; border-radius: 14px; font-size: 15px; font-weight: 800; text-decoration: none; transition: transform .12s, filter .12s; }
+            .wallet-action svg { flex-shrink: 0; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+            .wallet-action:hover { transform: translateY(-1px); filter: brightness(1.06); }
+            .wallet-action:active { transform: translateY(1px); }
+            .wallet-action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+            .wallet-action.add { background: linear-gradient(180deg, #a6ffb0 0%, #3fc152 50%, #1f8a30 100%); color: #052b0b; box-shadow: 0 3px 0 #135e1e, 0 0 14px rgba(125, 255, 138, .35); }
+            .wallet-action.withdraw { background: linear-gradient(180deg, #fff2b0 0%, #ffd65c 40%, #e39a14 100%); color: #3a1600; box-shadow: 0 3px 0 #a5650a, 0 0 14px rgba(255, 214, 92, .35); }
+            @keyframes balance-shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
 
-            /* Add money: step 1 */
-            .deposit-label { display: block; margin: 0 4px 6px; font-size: 12.5px; font-weight: 600; letter-spacing: .03em; color: var(--cream); }
-            .deposit-hint { margin: 5px 4px 0; font-size: 11.5px; color: var(--text-soft); opacity: .8; }
-            .deposit-form .field input:disabled { opacity: 1; color: #fff; -webkit-text-fill-color: #fff; font-weight: 600; cursor: default; }
-            .deposit-form .field:has(input:disabled) { background: rgba(0, 0, 0, .25); }
-            .deposit-form input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-            .deposit-form input[type="number"]::-webkit-inner-spin-button, .deposit-form input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-            .quick-amounts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-            .quick-amount { padding: 8px 0; border-radius: 10px; border: 1.5px solid rgba(245, 200, 66, .55); background: rgba(0, 0, 0, .35); color: var(--gold-2); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: transform .12s, background .12s; }
-            .quick-amount:hover { transform: translateY(-1px); }
-            .quick-amount[aria-pressed="true"] { border-color: transparent; background: linear-gradient(180deg, #fff2b0, #ffd65c 45%, #e39a14); color: #3a1600; }
-            .quick-amount:focus-visible { outline: 2px solid #ffe14d; outline-offset: 2px; }
-            .deposit-form .btn-gold .icon { width: 26px; height: 26px; }
+            /* Sections */
+            .wallet-section { margin-top: 22px; }
+            .wallet-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+            .wallet-section h3 { font-size: 16px; color: var(--gold-2); }
+            .wallet-section-head span { font-size: 12px; color: var(--text-soft); opacity: .75; }
+            .wallet-empty { padding: 18px 12px; border-radius: 14px; border: 1px dashed rgba(245, 200, 66, .35); font-size: 13px; text-align: center; color: var(--text-soft); opacity: .85; }
 
-            /* Add money: step 2 */
-            .deposit-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border-radius: 14px; border: 1.5px solid rgba(245, 200, 66, .6); background: linear-gradient(180deg, rgba(122, 26, 20, .6), rgba(0, 0, 0, .35)); }
-            .deposit-summary span { display: grid; min-width: 0; }
-            .deposit-summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-soft); }
-            .deposit-summary b { font-size: 24px; line-height: 1.15; color: var(--gold-2); font-variant-numeric: tabular-nums; }
-            .deposit-summary a { flex-shrink: 0; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(245, 200, 66, .6); color: var(--gold-2); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+            /* Requests */
+            .request-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+            .request-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(245, 200, 66, .22); background: rgba(0, 0, 0, .3); font-size: 13px; color: var(--text-soft); }
+            .request-list .info { display: grid; min-width: 0; }
+            .request-list .info > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .request-list .meta { font-size: 11.5px; opacity: .7; }
+            .request-list .right { display: grid; justify-items: end; flex-shrink: 0; font-weight: 800; color: var(--cream); font-variant-numeric: tabular-nums; }
+            .request-badge { margin-top: 2px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+            .request-badge.pending { background: rgba(255, 211, 107, .16); color: #ffd36b; }
+            .request-badge.approved { background: rgba(125, 255, 138, .14); color: #7dff8a; }
+            .request-badge.rejected { background: rgba(255, 138, 138, .14); color: #ff8a8a; }
 
-            /* Success popup after submitting a request */
+            /* History tabs */
+            .history-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; padding: 4px; border-radius: 14px; border: 1px solid rgba(245, 200, 66, .3); background: rgba(0, 0, 0, .35); }
+            .history-tab { display: grid; place-items: center; min-height: 38px; padding: 0 4px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: center; color: var(--text-soft); text-decoration: none; transition: background .15s, color .15s; }
+            .history-tab:hover { background: rgba(245, 200, 66, .12); }
+            .history-tab:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+            .history-tab.is-active { background: linear-gradient(180deg, #fff2b0 0%, #ffd65c 40%, #e39a14 100%); color: #3a1600; box-shadow: 0 2px 0 #a5650a; }
+
+            /* History */
+            .history-day { margin: 14px 2px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cream); opacity: .7; }
+            .history-day:first-of-type { margin-top: 0; }
+            .history-list { list-style: none; display: grid; gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: 14px; border: 1px solid rgba(245, 200, 66, .25); background: rgba(245, 200, 66, .12); }
+            .history-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #2c0406; }
+            .history-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; }
+            .history-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+            .history-icon.credit { background: rgba(125, 255, 138, .14); color: #7dff8a; }
+            .history-icon.debit { background: rgba(255, 138, 138, .14); color: #ff8a8a; }
+            .history-text { display: grid; flex: 1; min-width: 0; }
+            .history-text b { font-size: 14px; font-weight: 600; color: #fff; }
+            .history-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-soft); opacity: .72; }
+            .history-amount { display: grid; justify-items: end; flex-shrink: 0; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+            .history-amount.credit { color: #7dff8a; }
+            .history-amount.debit { color: #ff8a8a; }
+            .history-amount small { font-size: 11px; font-weight: 500; color: var(--text-soft); opacity: .65; }
+            .wallet-pager { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13px; }
+            .wallet-pager a, .wallet-back { color: var(--gold-2); }
+
+            /* Success popup after submitting an add money request */
             .deposit-success { width: min(360px, calc(100% - 32px)); margin: auto; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
             .deposit-success::backdrop { background: rgba(10, 0, 0, .75); }
             .deposit-success-card { position: relative; padding: 26px 20px 20px; border-radius: 22px; border: 2px solid var(--gold-2); background: radial-gradient(ellipse 80% 55% at 50% 0%, #7a1a14 0%, transparent 70%), linear-gradient(180deg, #4a0a0b 0%, #2b0506 60%, #1a0203 100%); box-shadow: 0 20px 60px rgba(0, 0, 0, .6), inset 0 0 0 3px #3a0608, inset 0 0 0 4px rgba(245, 200, 66, .3); text-align: center; animation: success-pop .45s cubic-bezier(.2, 1.4, .4, 1); }
@@ -83,242 +111,111 @@
             @keyframes success-pop { from { transform: scale(.6); opacity: 0; } }
             @keyframes success-draw { to { stroke-dashoffset: 0; } }
             @keyframes success-spark { 0% { opacity: 1; transform: translate(-50%, 0) rotate(var(--spark-angle)) translateY(0); } 100% { opacity: 0; transform: translate(-50%, 0) rotate(var(--spark-angle)) translateY(-90px); } }
+
             @media (prefers-reduced-motion: reduce) {
-                .deposit-success-card, .success-spark { animation: none; }
+                .balance-hero::after, .deposit-success-card, .success-spark { animation: none; }
                 .success-check path { animation: none; stroke-dashoffset: 0; }
             }
-            .wallet-hint { margin: -4px 0 12px; font-size: 12.5px; color: var(--text-soft); opacity: .85; }
-            .wallet-hint b { color: var(--gold-2); }
-            .qr-box { display: grid; justify-items: center; gap: 8px; margin-bottom: 18px; }
-            .qr-box svg { width: 168px; height: 168px; padding: 10px; border-radius: 12px; background: #fff; }
-            .qr-box .qr-demo-image { width: 168px; height: 168px; border-radius: 12px; background: #fff; }
-            .qr-box .upi { font-size: 13px; color: var(--text-soft); text-align: center; }
-            .qr-box .upi b { color: var(--gold-2); }
-            .withdraw-hold { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid #ffd36b; background: rgba(255, 211, 107, .1); font-size: 13.5px; line-height: 1.45; color: var(--text-soft); }
-            .withdraw-hold b { color: #ffd36b; }
-            .wallet-section { margin-top: 22px; }
-            .wallet-section h3 { margin-bottom: 8px; font-size: 15px; color: var(--gold-2); }
-            .wallet-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-            .wallet-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .3); font-size: 13px; color: var(--text-soft); }
-            .wallet-list .meta { display: block; font-size: 11.5px; opacity: .75; }
-            .wallet-list .amount { font-weight: 800; white-space: nowrap; text-align: right; }
-            .wallet-list .credit { color: #7dff8a; }
-            .wallet-list .debit { color: #ff8a8a; }
-            .wallet-empty { font-size: 13px; color: var(--text-soft); opacity: .8; }
-            .wallet-pager { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; }
-            .wallet-pager a, .wallet-back { color: var(--gold-2); }
         </style>
     </x-slot:styles>
 
     <p class="wallet-banner" role="note">
-        <b>Educational demo.</b> No real money. Don't pay anyone: the QR picture is a fake that can't be scanned, just enter any 12 digit
-        number as the UTR. Withdrawals are simulated too: <b>no real money is ever paid out</b>, so don't enter your real UPI ID.
+        <b>Educational demo.</b> No real money: every amount here is a demo coin. Nothing is ever paid in or out.
     </p>
 
     @if (session('status') && ! session('depositSubmitted'))
         <p class="wallet-status" role="status">{{ session('status') }}</p>
     @endif
 
-    <nav class="wallet-tabs" aria-label="Wallet actions">
-        @foreach ($tabs as $tabKey => $tabLabel)
-            <a class="wallet-tab" href="{{ route('wallet', ['tab' => $tabKey]) }}"@if ($activeTab === $tabKey) aria-current="page"@endif>{{ $tabLabel }}</a>
-        @endforeach
-    </nav>
+    <section class="balance-hero" aria-labelledby="balanceLabel">
+        <div class="balance-top">
+            <span class="balance-label" id="balanceLabel">Total balance</span>
+            <span class="balance-chip">Demo coins</span>
+        </div>
+        <p class="balance-amount"><small>₹</small>{{ number_format($player->balance) }}</p>
+        <p class="balance-owner">{{ $player->name }}</p>
 
-    @if ($activeTab === 'add')
-        <ol class="deposit-steps" aria-label="Add money steps">
-            <li @class(['is-active' => $depositStep === 'amount', 'is-done' => $depositStep === 'pay']) @if ($depositStep === 'amount') aria-current="step" @endif>
-                <span class="dot">{!! $depositStep === 'pay' ? '&#10003;' : '1' !!}</span>Amount
-            </li>
-            <li class="line" aria-hidden="true"></li>
-            <li @class(['is-active' => $depositStep === 'pay']) @if ($depositStep === 'pay') aria-current="step" @endif>
-                <span class="dot">2</span>Pay &amp; UTR
-            </li>
-        </ol>
+        <div class="balance-actions">
+            <a class="wallet-action add" href="{{ route('wallet.deposits.create') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8 V16 M8 12 H16"/></svg>
+                <span>Add Money</span>
+            </a>
+            <a class="wallet-action withdraw" href="{{ route('wallet.withdrawals.create') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/></svg>
+                <span>Withdraw</span>
+            </a>
+        </div>
+    </section>
 
-        @if ($depositStep === 'amount')
-            <form method="GET" action="{{ route('wallet') }}" class="auth-form deposit-form">
-                <input type="hidden" name="tab" value="add">
-                <input type="hidden" name="step" value="pay">
-
-                <div>
-                    <span class="deposit-label">Account name</span>
-                    <x-auth.field icon="user" name="account_name" placeholder="Account name" :value="$player->name" disabled />
-                </div>
-
-                <div>
-                    <span class="deposit-label">How much do you want to add?</span>
-                    <x-auth.field icon="rupee" name="amount" type="number" placeholder="Enter amount" :value="$depositAmount" inputmode="numeric" min="{{ $minDeposit }}" max="{{ $maxDeposit }}" step="1" required autofocus data-deposit-amount />
-                    <p class="deposit-hint">Min ₹{{ number_format($minDeposit) }} · Max ₹{{ number_format($maxDeposit) }}</p>
-                </div>
-
-                <div class="quick-amounts" role="group" aria-label="Quick amounts">
-                    @foreach ($quickDepositAmounts as $quickAmount)
-                        <button type="button" class="quick-amount" data-quick-amount="{{ $quickAmount }}" aria-pressed="false">₹{{ number_format($quickAmount) }}</button>
-                    @endforeach
-                </div>
-
-                <button type="submit" class="btn-gold">
-                    <span>Next</span>
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 H19 M13 6 L19 12 L13 18"/></svg>
-                </button>
-            </form>
-        @else
-            <div class="deposit-summary">
-                <span>
-                    <small>Adding to {{ $player->name }}</small>
-                    <b>₹{{ number_format($depositAmount) }}</b>
-                </span>
-                <a href="{{ route('wallet', ['amount' => $depositAmount]) }}">Change</a>
-            </div>
-
-            <p class="wallet-step">Scan &amp; pay ₹{{ number_format($depositAmount) }}</p>
-            <div class="qr-box">
-                @if ($depositQrUrl)
-                    <img class="qr-demo-image" src="{{ $depositQrUrl }}" width="240" height="240" alt="Demo QR picture, blurred and stamped DEMO, do not pay">
-                @else
-                    <svg viewBox="0 0 {{ $qrSize }} {{ $qrSize }}" shape-rendering="crispEdges" role="img" aria-label="Demo QR code (not a real payment code)">
-                        @foreach ([[0, 0], [$qrSize - 7, 0], [0, $qrSize - 7]] as [$finderX, $finderY])
-                            <rect x="{{ $finderX }}" y="{{ $finderY }}" width="7" height="7" fill="#111"/>
-                            <rect x="{{ $finderX + 1 }}" y="{{ $finderY + 1 }}" width="5" height="5" fill="#fff"/>
-                            <rect x="{{ $finderX + 2 }}" y="{{ $finderY + 2 }}" width="3" height="3" fill="#111"/>
-                        @endforeach
-                        @foreach ($qrModules as [$moduleX, $moduleY])
-                            <rect x="{{ $moduleX }}" y="{{ $moduleY }}" width="1" height="1" fill="#111"/>
-                        @endforeach
-                    </svg>
-                @endif
-                <p class="upi">UPI ID: <b>demo@upi</b> (not real)</p>
-            </div>
-
-            <form method="POST" action="{{ route('wallet.deposits.store') }}" class="auth-form">
-                @csrf
-                <input type="hidden" name="amount" value="{{ $depositAmount }}">
-                @error('amount')
-                    <p class="field-error">{{ $message }}</p>
-                @enderror
-
-                <div>
-                    <span class="deposit-label">UTR / reference number</span>
-                    <x-auth.field icon="hash" name="utr" placeholder="12 digit UTR number" inputmode="numeric" maxlength="14" autocomplete="off" required />
-                    <p class="deposit-hint">Demo: type any 12 digit number.</p>
-                </div>
-
-                <button type="submit" class="btn-gold">
-                    <x-auth.icon name="rupee" />
-                    <span>Submit request</span>
-                </button>
-            </form>
-        @endif
-
-        <section class="wallet-section">
-            <h3>Recent add money requests</h3>
-            @if ($depositRequests->isEmpty())
-                <p class="wallet-empty">No requests yet.</p>
-            @else
-                <ul class="wallet-list">
-                    @foreach ($depositRequests as $depositRequest)
-                        <li>
-                            <span>
-                                UTR {{ $depositRequest->utr }}
-                                <span class="meta">
-                                    {{ $depositRequest->created_at->diffForHumans() }}
-                                    @if ($depositRequest->admin_note) · {{ $depositRequest->admin_note }} @endif
-                                </span>
-                            </span>
-                            <span class="amount" style="color: {{ $statusColors[$depositRequest->status->value] }}">
-                                ₹{{ number_format($depositRequest->amount) }} · {{ ucfirst($depositRequest->status->value) }}
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
+    <section class="wallet-section" aria-labelledby="historyHeading">
+        <div class="wallet-section-head">
+            <h3 id="historyHeading">History</h3>
+            @if ($historyItems->total() > 0)
+                <span>{{ number_format($historyItems->total()) }} {{ Str::plural($itemNouns[$selectedHistory], $historyItems->total()) }}</span>
             @endif
-        </section>
-    @else
-        @if ($pendingWithdrawal)
-            <p class="withdraw-hold" role="status">
-                <b>₹{{ number_format($pendingWithdrawal->amount) }} is on hold</b> for your withdrawal to {{ $pendingWithdrawal->upi_id }}.
-                The admin will review it soon. If it is rejected, the coins come back to your balance.
-                You can ask for another withdrawal after this one is reviewed.
-            </p>
-        @else
-            <p class="wallet-step">Withdraw demo coins</p>
-            <p class="wallet-hint">
-                You can withdraw up to <b>₹{{ number_format(min($player->balance, $maxWithdrawal)) }}</b>
-                (₹{{ $minWithdrawal }} – ₹{{ number_format($maxWithdrawal) }} per request). The coins leave your balance straight away and wait for the admin.
-            </p>
+        </div>
 
-            <form method="POST" action="{{ route('wallet.withdrawals.store') }}" class="auth-form">
-                @csrf
+        <nav class="history-tabs" aria-label="Choose which history to see">
+            @foreach ($historyTabs as $historyKey => $historyLabel)
+                <a @class(['history-tab', 'is-active' => $historyKey === $selectedHistory]) href="{{ route('wallet', $historyKey === 'all' ? [] : ['history' => $historyKey]) }}"@if ($historyKey === $selectedHistory) aria-current="page"@endif>{{ $historyLabel }}</a>
+            @endforeach
+        </nav>
 
-                <x-auth.field icon="rupee" name="amount" type="number" placeholder="Amount (₹{{ $minWithdrawal }} – ₹{{ number_format($maxWithdrawal) }})" inputmode="numeric" min="{{ $minWithdrawal }}" max="{{ $maxWithdrawal }}" step="1" required />
-
-                <x-auth.field icon="at" name="upi_id" placeholder="UPI ID, e.g. yourname@demo (not used)" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" required />
-
-                <button type="submit" class="btn-gold" @disabled($player->balance < $minWithdrawal)>
-                    <x-auth.icon name="bank" />
-                    <span>Request withdrawal</span>
-                </button>
-            </form>
-
-            @if ($player->balance < $minWithdrawal)
-                <p class="wallet-hint" style="margin-top: 10px">You need at least ₹{{ $minWithdrawal }} in your balance to withdraw.</p>
-            @endif
-        @endif
-
-        <section class="wallet-section">
-            <h3>Recent withdrawals</h3>
-            @if ($withdrawalRequests->isEmpty())
-                <p class="wallet-empty">No withdrawals yet.</p>
-            @else
-                <ul class="wallet-list">
-                    @foreach ($withdrawalRequests as $withdrawalRequest)
-                        <li>
-                            <span>
-                                To {{ $withdrawalRequest->upi_id }}
-                                <span class="meta">
-                                    {{ $withdrawalRequest->created_at->diffForHumans() }}
-                                    @if ($withdrawalRequest->admin_note) · {{ $withdrawalRequest->admin_note }} @endif
-                                </span>
-                            </span>
-                            <span class="amount" style="color: {{ $statusColors[$withdrawalRequest->status->value] }}">
-                                ₹{{ number_format($withdrawalRequest->amount) }}
-                                <span class="meta">{{ $withdrawalStatusLabels[$withdrawalRequest->status->value] }}</span>
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-        </section>
-    @endif
-
-    <section class="wallet-section">
-        <h3>Wallet history</h3>
-        @if ($transactions->isEmpty())
-            <p class="wallet-empty">No transactions yet.</p>
-        @else
-            <ul class="wallet-list">
-                @foreach ($transactions as $transaction)
+        @if ($historyItems->isEmpty())
+            <p class="wallet-empty">{{ $emptyMessages[$selectedHistory] }}</p>
+        @elseif ($selectedHistory === 'bets')
+            <x-bet-list :bets="$historyItems" />
+        @elseif ($selectedHistory === 'deposits' || $selectedHistory === 'withdrawals')
+            <ul class="request-list">
+                @foreach ($historyItems as $moneyRequest)
                     <li>
-                        <span>
-                            {{ $transaction->type->label() }}
-                            <span class="meta">{{ $transaction->description }} · {{ $transaction->created_at->format('d M, h:i A') }}</span>
+                        <span class="info">
+                            <span>{{ $selectedHistory === 'deposits' ? 'UTR '.$moneyRequest->utr : 'To '.$moneyRequest->upi_id }}</span>
+                            <span class="meta">
+                                {{ $moneyRequest->created_at->format('d M, h:i A') }}
+                                @if ($moneyRequest->admin_note) · {{ $moneyRequest->admin_note }} @endif
+                            </span>
                         </span>
-                        <span @class(['amount', 'credit' => $transaction->amount > 0, 'debit' => $transaction->amount < 0])>
-                            {{ $transaction->amount > 0 ? '+' : '−' }}₹{{ number_format(abs($transaction->amount)) }}
+                        <span class="right">
+                            {{ $selectedHistory === 'deposits' ? '+' : '−' }}₹{{ number_format($moneyRequest->amount) }}
+                            <span class="request-badge {{ $moneyRequest->status->value }}">{{ $requestStatusLabels[$moneyRequest->status->value] }}</span>
                         </span>
                     </li>
                 @endforeach
             </ul>
+        @else
+            @foreach ($transactionsByDay as $dayLabel => $dayTransactions)
+                <h4 class="history-day">{{ $dayLabel }}</h4>
+                <ul class="history-list">
+                    @foreach ($dayTransactions as $transaction)
+                        @php($isCredit = $transaction->amount > 0)
+                        <li>
+                            <span @class(['history-icon', 'credit' => $isCredit, 'debit' => ! $isCredit]) aria-hidden="true">
+                                <svg viewBox="0 0 24 24">{!! $isCredit ? '<path d="M17 7 L7 17 M7 9 V17 H15"/>' : '<path d="M7 17 L17 7 M9 7 H17 V15"/>' !!}</svg>
+                            </span>
+                            <span class="history-text">
+                                <b>{{ $transaction->type->label() }}</b>
+                                <span>{{ $transaction->description }} · {{ $transaction->created_at->format('h:i A') }}</span>
+                            </span>
+                            <span @class(['history-amount', 'credit' => $isCredit, 'debit' => ! $isCredit])>
+                                {{ $isCredit ? '+' : '−' }}₹{{ number_format(abs($transaction->amount)) }}
+                                <small>Bal ₹{{ number_format($transaction->balance_after) }}</small>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endforeach
+        @endif
 
+        @if ($historyItems->hasPages())
             <div class="wallet-pager">
-                @if ($transactions->previousPageUrl())
-                    <a href="{{ $transactions->previousPageUrl() }}">&larr; Newer</a>
+                @if ($historyItems->previousPageUrl())
+                    <a href="{{ $historyItems->previousPageUrl() }}">&larr; Newer</a>
                 @else
                     <span></span>
                 @endif
-                @if ($transactions->nextPageUrl())
-                    <a href="{{ $transactions->nextPageUrl() }}">Older &rarr;</a>
+                @if ($historyItems->nextPageUrl())
+                    <a href="{{ $historyItems->nextPageUrl() }}">Older &rarr;</a>
                 @endif
             </div>
         @endif
@@ -357,39 +254,19 @@
     <x-slot:scripts>
         <script>
             (() => {
-                const amountInput = document.querySelector('[data-deposit-amount]');
-                const quickAmountButtons = document.querySelectorAll('[data-quick-amount]');
-
-                const markQuickAmount = () => {
-                    quickAmountButtons.forEach((button) => {
-                        button.setAttribute('aria-pressed', String(button.dataset.quickAmount === amountInput.value));
-                    });
-                };
-
-                if (amountInput) {
-                    quickAmountButtons.forEach((button) => {
-                        button.addEventListener('click', () => {
-                            amountInput.value = button.dataset.quickAmount;
-                            markQuickAmount();
-                            amountInput.focus();
-                        });
-                    });
-
-                    amountInput.addEventListener('input', markQuickAmount);
-                    markQuickAmount();
-                }
-
                 const successDialog = document.getElementById('depositSuccess');
 
-                if (successDialog) {
-                    successDialog.showModal();
-                    successDialog.querySelector('[data-close-success]').addEventListener('click', () => successDialog.close());
-                    successDialog.addEventListener('click', (event) => {
-                        if (event.target === successDialog) {
-                            successDialog.close();
-                        }
-                    });
+                if (! successDialog) {
+                    return;
                 }
+
+                successDialog.showModal();
+                successDialog.querySelector('[data-close-success]').addEventListener('click', () => successDialog.close());
+                successDialog.addEventListener('click', (event) => {
+                    if (event.target === successDialog) {
+                        successDialog.close();
+                    }
+                });
             })();
         </script>
     </x-slot:scripts>

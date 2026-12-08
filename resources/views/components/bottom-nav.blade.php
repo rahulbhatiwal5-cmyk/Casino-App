@@ -84,7 +84,7 @@
 
 <nav class="bottom-nav" aria-label="Main">
     @foreach ($navItems as $navItem)
-        @php($isActive = request()->routeIs($navItem['route']))
+        @php($isActive = request()->routeIs($navItem['route'], $navItem['route'].'.*'))
         <a @class(['bottom-nav-item', 'is-active' => $isActive]) href="{{ route($navItem['route']) }}"@if ($isActive) aria-current="page"@endif>
             <svg viewBox="0 0 24 24" aria-hidden="true">{!! $navItem['icon'] !!}</svg>
             <span>{{ $navItem['label'] }}</span>

@@ -154,7 +154,15 @@
                 <tbody class="divide-y divide-stone-800">
                     @foreach ($bots as $bot)
                         <tr>
-                            <td class="py-2 pr-4">{{ $bot->name }} <span class="text-xs text-stone-500">#{{ $bot->id }}</span></td>
+                            <td class="py-2 pr-4">
+                                <form method="POST" action="{{ route('admin.bots.rename', $bot) }}" class="flex items-center gap-1">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="text" name="name" value="{{ $bot->name }}" maxlength="50" required aria-label="Name of bot #{{ $bot->id }}" class="w-40 rounded-md border border-stone-700 bg-stone-950 px-2 py-1 text-sm">
+                                    <button type="submit" class="cursor-pointer rounded-md bg-stone-700 px-2 py-1 hover:bg-stone-600">Save</button>
+                                    <span class="text-xs text-stone-500">#{{ $bot->id }}</span>
+                                </form>
+                            </td>
                             <td class="py-2 pr-4 text-right tabular-nums">₹{{ number_format($bot->balance) }}</td>
                             <td class="py-2 pr-4 text-right tabular-nums">{{ number_format($bot->bets_count) }}</td>
                             <td class="py-2 pr-4 text-right tabular-nums">₹{{ number_format($bot->bets_sum_amount ?? 0) }}</td>

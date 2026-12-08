@@ -14,51 +14,55 @@ class DepositRequestTest extends TestCase
     public function test_guest_is_sent_to_login_from_the_wallet(): void
     {
         $this->get(route('wallet'))->assertRedirect(route('login'));
+        $this->get(route('wallet.deposits.create'))->assertRedirect(route('login'));
         $this->post(route('wallet.deposits.store'), ['amount' => 500, 'utr' => '123456789012'])->assertRedirect(route('login'));
 
         $this->assertDatabaseCount('deposit_requests', 0);
     }
 
-    public function test_add_money_starts_with_the_players_name_and_an_amount_field(): void
+    public function test_add_money_page_starts_with_the_players_name_and_an_amount_field(): void
     {
-        $response = $this->actingAs(User::factory()->withBalance(1500)->create(['name' => 'Asha Verma']))->get(route('wallet'));
+        $response = $this->actingAs(User::factory()->withBalance(1500)->create(['name' => 'Asha Verma']))->get(route('wallet.deposits.create'));
 
         $response->assertOk();
         $response->assertSee('Balance: ₹1,500');
         $response->assertSee('No real money');
-        $response->assertSeeInOrder(['Account name', 'name="account_name"', 'value="Asha Verma"', 'disabled', 'name="amount"', 'data-quick-amount="500"', 'Next'], false);
-        $response->assertSee('action="'.route('wallet').'"', false);
+        $response->assertSee('href="'.route('wallet').'"', false);
+        $response->assertSeeInOrder(['Adding to', 'Asha Verma', 'name="amount"', 'data-quick-amount="500"', 'Next', 'data-qr-loader', 'Generating QR code'], false);
+        $response->assertSee('action="'.route('wallet.deposits.create').'"', false);
         $response->assertDontSee('name="utr"', false);
         $response->assertDontSee('Demo QR code (not a real payment code)');
+        $response->assertDontSee('class="history-tabs"', false);
+        $response->assertDontSee('Request withdrawal');
     }
 
     public function test_next_shows_the_qr_and_only_the_utr_field_for_the_chosen_amount(): void
     {
         $response = $this->actingAs(User::factory()->create(['name' => 'Asha Verma']))
-            ->get(route('wallet', ['tab' => 'add', 'step' => 'pay', 'amount' => 750]));
+            ->get(route('wallet.deposits.create', ['step' => 'pay', 'amount' => 750]));
 
         $response->assertOk();
         $response->assertSeeInOrder(['Adding to Asha Verma', '₹750', 'Change', 'Demo QR code (not a real payment code)', 'name="amount" value="750"', 'name="utr"', 'Submit request'], false);
-        $response->assertSee('href="'.route('wallet', ['amount' => 750]).'"', false);
-        $response->assertDontSee('name="account_name"', false);
+        $response->assertSee('href="'.route('wallet.deposits.create', ['amount' => 750]).'"', false);
+        $response->assertDontSee('class="qr-loader"', false);
     }
 
     public function test_next_with_an_amount_outside_the_limits_goes_back_to_the_amount_step(): void
     {
         $response = $this->actingAs(User::factory()->create())
-            ->get(route('wallet', ['tab' => 'add', 'step' => 'pay', 'amount' => 50]));
+            ->get(route('wallet.deposits.create', ['step' => 'pay', 'amount' => 50]));
 
-        $response->assertRedirect(route('wallet'));
+        $response->assertRedirect(route('wallet.deposits.create'));
         $response->assertSessionHasErrors(['amount' => 'The amount field must be between 100 and 50000.']);
     }
 
     public function test_change_amount_link_keeps_the_amount_in_the_first_step(): void
     {
-        $this->actingAs(User::factory()->create())->get(route('wallet', ['amount' => 750]))
-            ->assertSeeInOrder(['name="amount"', 'placeholder="Enter amount"', 'value="750"', 'data-deposit-amount'], false);
+        $this->actingAs(User::factory()->create())->get(route('wallet.deposits.create', ['amount' => 750]))
+            ->assertSeeInOrder(['name="amount"', 'value="750"', 'data-deposit-amount'], false);
     }
 
-    public function test_after_submitting_the_player_sees_a_success_popup(): void
+    public function test_after_submitting_the_player_sees_a_success_popup_on_the_wallet(): void
     {
         $player = User::factory()->create(['name' => 'Asha Verma']);
 
@@ -78,7 +82,7 @@ class DepositRequestTest extends TestCase
 
         $response = $this->actingAs($player)->post(route('wallet.deposits.store'), ['amount' => 500, 'utr' => '1234 5678 9012']);
 
-        $response->assertRedirect(route('wallet'));
+        $response->assertRedirect(route('wallet', ['history' => 'deposits']));
         $response->assertSessionHas('status', 'Request sent! Money will be added once the admin verifies your UTR.');
         $response->assertSessionHas('depositSubmitted', ['amount' => 500, 'utr' => '123456789012']);
         $this->assertDatabaseHas('deposit_requests', ['user_id' => $player->id, 'amount' => 500, 'utr' => '123456789012', 'status' => 'pending']);

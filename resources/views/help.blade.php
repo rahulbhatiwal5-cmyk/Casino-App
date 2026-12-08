@@ -26,7 +26,7 @@
             'id' => 'invite',
             'title' => 'Invite & earn',
             'items' => [
-                ['question' => 'How do invite bonuses work?', 'answer' => 'Share your invite link from Earn Money. You get ₹'.config('game.referral.signup_bonus').' when a friend registers with it, plus '.config('game.referral.first_deposit_percent').'% of their first deposit once an admin approves it.'],
+                ['question' => 'How do invite bonuses work?', 'answer' => 'Share your invite link from Earn Money. You earn ₹'.config('game.referral.signup_bonus').' when a friend registers with it, plus '.config('game.referral.first_deposit_percent').'% of their first deposit once an admin approves it. Rewards wait on the Earn Money page: tap Claim to add them to your wallet.'],
             ],
         ],
         [

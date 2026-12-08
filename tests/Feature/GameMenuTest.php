@@ -41,7 +41,8 @@ class GameMenuTest extends TestCase
             ->assertSee('id="menuDialog"', false)
             ->assertSeeInOrder(['My Profile', 'Wallet', 'Add Money', 'Withdraw', 'My Bets', 'Invite &amp; Earn', 'Result History', 'How to Play', 'Help Center', 'Report a Problem', 'Logout'], false)
             ->assertSee('href="'.route('profile').'"', false)
-            ->assertSee('href="'.route('wallet', ['tab' => 'withdraw']).'"', false)
+            ->assertSee('href="'.route('wallet.deposits.create').'"', false)
+            ->assertSee('href="'.route('wallet.withdrawals.create').'"', false)
             ->assertSee('href="'.route('help').'"', false)
             ->assertSee('href="'.route('report.create').'"', false)
             ->assertDontSee('Admin Panel');

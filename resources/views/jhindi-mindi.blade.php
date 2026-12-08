@@ -4,7 +4,7 @@
 
     /** @var array<int, array{key: string, label: string, icon: string}> $symbols */
     $symbols = [
-        ['key' => 'chidi', 'label' => 'Chidi', 'icon' => '<span class="suit suit-white">&#9827;</span>'],
+        ['key' => 'chidi', 'label' => 'Chidi', 'icon' => '<span class="suit suit-black">&#9827;</span>'],
         ['key' => 'taj', 'label' => 'Taj', 'icon' => $crownSvg],
         ['key' => 'lal-paan', 'label' => 'Lal Paan', 'icon' => '<span class="suit suit-red">&#9829;</span>'],
         ['key' => 'hukum', 'label' => 'Hukum', 'icon' => '<span class="suit suit-black">&#9824;</span>'],
@@ -26,8 +26,8 @@
         ? [
             ['label' => 'My Profile', 'href' => route('profile'), 'icon' => '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5 C5.5 16.5 8.4 14.5 12 14.5 C15.6 14.5 18.5 16.5 19.5 20.5"/>'],
             ['label' => 'Wallet', 'href' => route('wallet'), 'icon' => $walletIconPath],
-            ['label' => 'Add Money', 'href' => route('wallet'), 'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="M12 8 V16 M8 12 H16"/>'],
-            ['label' => 'Withdraw', 'href' => route('wallet', ['tab' => 'withdraw']), 'icon' => '<path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/>'],
+            ['label' => 'Add Money', 'href' => route('wallet.deposits.create'), 'icon' => '<circle cx="12" cy="12" r="8.5"/><path d="M12 8 V16 M8 12 H16"/>'],
+            ['label' => 'Withdraw', 'href' => route('wallet.withdrawals.create'), 'icon' => '<path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/>'],
             ['label' => 'My Bets', 'href' => route('my-bets'), 'icon' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8 H15.5 M8.5 12 H15.5 M8.5 16 H12.5"/>'],
             ['label' => 'Invite & Earn', 'href' => route('earn-money'), 'icon' => '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8C10.5 4 7 4 7 6s2.5 2 5 2Zm0 0c1.5-4 5-4 5-2s-2.5 2-5 2Z"/>'],
             ['label' => 'Result History', 'opens' => 'historyDialog', 'icon' => '<path d="M3.5 12 A8.5 8.5 0 1 0 6 6"/><path d="M3 3.5 V7.5 H7"/><path d="M12 7.5 V12 L15 14"/>'],
@@ -606,7 +606,6 @@
         }
 
         .suit { font-size: 28px; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
-        .suit-white { color: #fff; }
         .suit-red { color: #ff2a35; }
         .suit-black { color: #111; text-shadow: 0 0 1px #fff, 0 0 3px rgba(255, 255, 255, .7); }
 
@@ -648,7 +647,6 @@
         }
 
         .die .suit { font-size: 58px; text-shadow: none; }
-        .die .suit-white { color: #111; }
         .die .suit-black { color: #111; text-shadow: none; }
         .die .icon-svg { width: 60px; height: 60px; }
         .die.rolling { animation: roll .25s linear infinite; }
@@ -792,7 +790,7 @@
         }
         .leaderboard-list .bet-chip-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(145deg, #ffffff, #e6dcc8); box-shadow: 0 0 0 1px rgba(245, 200, 66, .6); }
         .leaderboard-list .bet-chip-icon .suit { font-size: 14px; line-height: 1; text-shadow: none; }
-        .leaderboard-list .bet-chip-icon .suit-white, .leaderboard-list .bet-chip-icon .suit-black { color: #111; }
+        .leaderboard-list .bet-chip-icon .suit-black { color: #111; }
         .leaderboard-list .bet-chip-icon .icon-svg { width: 15px; height: 15px; }
         .leaderboard-list .bet-chip-label { color: #e9cf9a; font-weight: 600; }
         .leaderboard-list .bet-chip-amount { color: var(--gold-1); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -868,7 +866,7 @@
         }
         .win-dice .face.is-yours { box-shadow: inset 0 -3px 0 #d8d0c0, 0 0 0 3px #7dff8a, 0 0 12px #7dff8a; }
         .win-dice .suit { font-size: 26px; text-shadow: none; }
-        .win-dice .suit-white, .win-dice .suit-black { color: #111; }
+        .win-dice .suit-black { color: #111; }
         .win-dice .icon-svg { width: 28px; height: 28px; }
 
         .win-ok {
@@ -1182,7 +1180,7 @@
             box-shadow: inset 0 -3px 0 #d8d0c0, 0 2px 4px rgba(0, 0, 0, .4);
         }
         .history-list .suit { font-size: 21px; text-shadow: none; }
-        .history-list .suit-white, .history-list .suit-black { color: #111; }
+        .history-list .suit-black { color: #111; }
         .history-list .icon-svg { width: 22px; height: 22px; }
         .history-list .admin-tag { padding: 2px 6px; border-radius: 6px; background: #ff9f1a; color: #3a1600; font-size: 9.5px; font-weight: 800; }
         .history-list .empty { justify-content: center; color: #c9a35a; }
@@ -1281,7 +1279,7 @@
                             <ellipse cx="{{ $leafX }}" cy="{{ $leafY }}" rx="6" ry="3" fill="#f5c842" transform="rotate({{ $leafAngle }} {{ $leafX }} {{ $leafY }})"/>
                         @endforeach
                     </svg>
-                    <h1 class="title">by pass</h1>
+                    <h1 class="title">Jhindi Mindi</h1>
                     <svg class="laurel right" viewBox="0 0 34 46" aria-hidden="true">
                         <path d="M26 44 C10 36 6 20 14 4" stroke="#d99a10" stroke-width="2" fill="none"/>
                         @foreach ([[14, 8, -30], [10, 16, -20], [8, 24, -5], [10, 32, 15], [16, 39, 35]] as [$leafX, $leafY, $leafAngle])

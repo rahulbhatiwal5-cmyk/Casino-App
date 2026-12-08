@@ -33,7 +33,7 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Create the account, credit the welcome bonus, pay the inviter's bonus, sign the player in and send them to the game.
+     * Create the account, credit the welcome bonus, record the inviter's reward to claim, sign the player in and send them to the game.
      */
     public function store(RegisterRequest $request, Wallet $wallet, ReferralRewards $referralRewards): RedirectResponse
     {

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BetController;
+use App\Http\Controllers\ClaimReferralRewardsController;
 use App\Http\Controllers\DepositRequestController;
 use App\Http\Controllers\EarnMoneyController;
 use App\Http\Controllers\GameStateController;
@@ -41,12 +42,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/game/bets', [BetController::class, 'store'])->middleware('throttle:30,1')->name('game.bets.store');
 
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet');
+    Route::get('/wallet/add-money', [DepositRequestController::class, 'create'])->name('wallet.deposits.create');
+    Route::get('/wallet/withdraw', [WithdrawalRequestController::class, 'create'])->name('wallet.withdrawals.create');
     Route::post('/wallet/deposits', [DepositRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.deposits.store');
     Route::post('/wallet/withdrawals', [WithdrawalRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.withdrawals.store');
 
     Route::get('/my-bets', MyBetsController::class)->name('my-bets');
     Route::get('/profile', ProfileController::class)->name('profile');
     Route::get('/earn-money', EarnMoneyController::class)->name('earn-money');
+    Route::post('/earn-money/claim', ClaimReferralRewardsController::class)->middleware('throttle:10,1')->name('earn-money.claim');
 
     Route::get('/report', [ProblemReportController::class, 'create'])->name('report.create');
     Route::post('/report', [ProblemReportController::class, 'store'])->middleware('throttle:5,1')->name('report.store');
@@ -75,6 +79,7 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::post('/bots/credit-all', [Admin\BotController::class, 'creditAll'])->name('bots.credit-all');
     Route::post('/bots/{bot}/toggle', [Admin\BotController::class, 'toggle'])->name('bots.toggle');
     Route::post('/bots/{bot}/credit', [Admin\BotController::class, 'credit'])->name('bots.credit');
+    Route::patch('/bots/{bot}/name', [Admin\BotController::class, 'rename'])->name('bots.rename');
 
     Route::get('/rounds', [Admin\RoundController::class, 'index'])->name('rounds.index');
 

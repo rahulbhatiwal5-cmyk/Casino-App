@@ -91,13 +91,39 @@ class AdminBotsTest extends TestCase
         $this->assertSame(350, $bot->balance);
     }
 
+    public function test_admin_renames_a_bot(): void
+    {
+        $bot = User::factory()->bot()->create(['name' => 'Old Name']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->patch(route('admin.bots.rename', $bot), ['name' => 'Lucky Raju'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Renamed Old Name to Lucky Raju.');
+
+        $this->assertSame('Lucky Raju', $bot->fresh()->name);
+    }
+
+    public function test_bot_name_is_required_and_short(): void
+    {
+        $bot = User::factory()->bot()->create(['name' => 'Old Name']);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->patch(route('admin.bots.rename', $bot), ['name' => ''])->assertSessionHasErrors('name');
+        $this->actingAs($admin)->patch(route('admin.bots.rename', $bot), ['name' => str_repeat('a', 51)])->assertSessionHasErrors('name');
+
+        $this->assertSame('Old Name', $bot->fresh()->name);
+    }
+
     public function test_bot_routes_refuse_real_players(): void
     {
-        $player = User::factory()->withBalance(100)->create();
+        $player = User::factory()->withBalance(100)->create(['name' => 'Real Player']);
+        $admin = User::factory()->admin()->create();
 
-        $this->actingAs(User::factory()->admin()->create())->post(route('admin.bots.credit', $player), ['amount' => 250])->assertNotFound();
+        $this->actingAs($admin)->post(route('admin.bots.credit', $player), ['amount' => 250])->assertNotFound();
+        $this->actingAs($admin)->patch(route('admin.bots.rename', $player), ['name' => 'Hijacked'])->assertNotFound();
 
         $this->assertSame(100, $player->fresh()->balance);
+        $this->assertSame('Real Player', $player->fresh()->name);
     }
 
     public function test_admin_creates_bots_and_credits_all_of_them(): void
