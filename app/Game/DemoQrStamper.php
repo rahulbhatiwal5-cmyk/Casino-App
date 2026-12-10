@@ -19,18 +19,20 @@ class DemoQrStamper
 {
     public const DIRECTORY = 'deposit-qr';
 
+    public const WITHDRAWAL_DIRECTORY = 'withdrawal-qr';
+
     public const SIZE = 240;
 
     private const MOSAIC_CELLS = 10;
 
     /**
-     * Process the upload and store it on the public disk.
+     * Process the upload and store it on the public disk, in $directory.
      *
      * @return string the stored path on the public disk
      *
      * @throws RuntimeException when the file is not a readable image
      */
-    public function store(UploadedFile $upload): string
+    public function store(UploadedFile $upload, string $directory = self::DIRECTORY): string
     {
         $original = @imagecreatefromstring((string) file_get_contents($upload->getRealPath()));
 
@@ -44,7 +46,7 @@ class DemoQrStamper
         imagepng($demoImage);
         $png = (string) ob_get_clean();
 
-        $path = self::DIRECTORY.'/'.Str::uuid().'.png';
+        $path = $directory.'/'.Str::uuid().'.png';
         Storage::disk('public')->put($path, $png);
 
         return $path;

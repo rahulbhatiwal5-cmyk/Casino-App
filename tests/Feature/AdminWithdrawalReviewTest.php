@@ -34,6 +34,19 @@ class AdminWithdrawalReviewTest extends TestCase
             ->assertSee('approving a withdrawal sends no real money');
     }
 
+    public function test_admin_sees_the_tax_payout_and_where_to_send_each_withdrawal(): void
+    {
+        $admin = User::factory()->admin()->create();
+        WithdrawalRequest::factory()->create(['amount' => 1000, 'upi_id' => 'priya@demo', 'upi_qr_path' => 'withdrawal-qr/demo.png', 'created_at' => now()->subMinute()]);
+        WithdrawalRequest::factory()->toBank()->create(['amount' => 600, 'bank_account_name' => 'Asha Verma', 'bank_account_number' => '123456789012', 'bank_ifsc' => 'DEMO0123456']);
+
+        $this->actingAs($admin)->get(route('admin.withdrawals.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Tax', 'Pay out', 'Send to (demo)'])
+            ->assertSeeInOrder(['₹1,000', '₹50', '₹950', 'UPI', 'priya@demo', '/storage/withdrawal-qr/demo.png'], false)
+            ->assertSeeInOrder(['₹600', '₹30', '₹570', 'Bank account', 'Asha Verma', '123456789012', 'IFSC DEMO0123456']);
+    }
+
     public function test_approving_keeps_the_coins_out_of_the_balance(): void
     {
         $admin = User::factory()->admin()->create();

@@ -207,6 +207,7 @@ class GameRoundTest extends TestCase
 
         $response->assertJsonPath('player', [
             'balance' => 500,
+            'wagering_remaining' => 0,
             'bets' => [['symbol' => 'hukum', 'amount' => 40, 'payout' => null]],
         ]);
     }

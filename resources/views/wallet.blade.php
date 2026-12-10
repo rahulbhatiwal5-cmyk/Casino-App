@@ -46,6 +46,9 @@
             .wallet-action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
             .wallet-action.add { background: linear-gradient(180deg, #a6ffb0 0%, #3fc152 50%, #1f8a30 100%); color: #052b0b; box-shadow: 0 3px 0 #135e1e, 0 0 14px rgba(125, 255, 138, .35); }
             .wallet-action.withdraw { background: linear-gradient(180deg, #fff2b0 0%, #ffd65c 40%, #e39a14 100%); color: #3a1600; box-shadow: 0 3px 0 #a5650a, 0 0 14px rgba(255, 214, 92, .35); }
+            button.wallet-action { border: 0; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+            .wagering-line { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 7px 12px; border-radius: 12px; border: 1px dashed rgba(255, 211, 107, .6); background: rgba(0, 0, 0, .35); font-size: 13px; color: var(--text-soft); }
+            .wagering-line b { color: #ffd36b; font-variant-numeric: tabular-nums; }
             @keyframes balance-shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
 
             /* Sections */
@@ -93,28 +96,8 @@
             .wallet-pager { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13px; }
             .wallet-pager a, .wallet-back { color: var(--gold-2); }
 
-            /* Success popup after submitting an add money request */
-            .deposit-success { width: min(360px, calc(100% - 32px)); margin: auto; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
-            .deposit-success::backdrop { background: rgba(10, 0, 0, .75); }
-            .deposit-success-card { position: relative; padding: 26px 20px 20px; border-radius: 22px; border: 2px solid var(--gold-2); background: radial-gradient(ellipse 80% 55% at 50% 0%, #7a1a14 0%, transparent 70%), linear-gradient(180deg, #4a0a0b 0%, #2b0506 60%, #1a0203 100%); box-shadow: 0 20px 60px rgba(0, 0, 0, .6), inset 0 0 0 3px #3a0608, inset 0 0 0 4px rgba(245, 200, 66, .3); text-align: center; animation: success-pop .45s cubic-bezier(.2, 1.4, .4, 1); }
-            .success-check { display: block; width: 78px; height: 78px; margin: -64px auto 8px; border-radius: 50%; background: linear-gradient(180deg, #8dff97, #2fa53c); box-shadow: 0 0 0 5px #2b0506, 0 0 0 7px var(--gold-2), 0 0 26px rgba(125, 255, 138, .6); }
-            .success-check path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: success-draw .45s .3s ease-out forwards; }
-            .deposit-success-card h2 { font-family: 'Lilita One', 'Poppins', sans-serif; font-weight: 400; font-size: 28px; background: linear-gradient(180deg, #fff3a6 10%, #f5c842 50%, #c9860f 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-            .success-amount { margin: 2px 0 12px; font-size: 34px; font-weight: 800; color: #7dff8a; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(125, 255, 138, .45); }
-            .success-details { list-style: none; display: grid; gap: 6px; margin: 0 0 14px; padding: 0; text-align: left; }
-            .success-details li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .35); font-size: 13px; color: var(--text-soft); }
-            .success-details b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cream); font-variant-numeric: tabular-nums; }
-            .success-details .pending { color: #ffd36b; }
-            .success-note { margin-bottom: 14px; font-size: 12px; line-height: 1.45; color: #ffd9a0; }
-            .deposit-success .btn-gold { margin-top: 0; font-size: 22px; }
-            .success-spark { position: absolute; top: 0; left: 50%; width: 8px; height: 8px; border-radius: 2px; background: var(--spark-color); opacity: 0; animation: success-spark 1s .35s ease-out forwards; }
-            @keyframes success-pop { from { transform: scale(.6); opacity: 0; } }
-            @keyframes success-draw { to { stroke-dashoffset: 0; } }
-            @keyframes success-spark { 0% { opacity: 1; transform: translate(-50%, 0) rotate(var(--spark-angle)) translateY(0); } 100% { opacity: 0; transform: translate(-50%, 0) rotate(var(--spark-angle)) translateY(-90px); } }
-
             @media (prefers-reduced-motion: reduce) {
-                .balance-hero::after, .deposit-success-card, .success-spark { animation: none; }
-                .success-check path { animation: none; stroke-dashoffset: 0; }
+                .balance-hero::after { animation: none; }
             }
         </style>
     </x-slot:styles>
@@ -135,15 +118,26 @@
         <p class="balance-amount"><small>₹</small>{{ number_format($player->balance) }}</p>
         <p class="balance-owner">{{ $player->name }}</p>
 
+        @if ($player->hasPendingWagering())
+            <p class="wagering-line"><span>Wagering left (bet to unlock withdraw)</span><b>₹{{ number_format($player->wagering_remaining) }}</b></p>
+        @endif
+
         <div class="balance-actions">
             <a class="wallet-action add" href="{{ route('wallet.deposits.create') }}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8 V16 M8 12 H16"/></svg>
                 <span>Add Money</span>
             </a>
-            <a class="wallet-action withdraw" href="{{ route('wallet.withdrawals.create') }}">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/></svg>
-                <span>Withdraw</span>
-            </a>
+            @if ($player->hasPendingWagering())
+                <button type="button" class="wallet-action withdraw" aria-haspopup="dialog" data-open-wagering-dialog>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/></svg>
+                    <span>Withdraw</span>
+                </button>
+            @else
+                <a class="wallet-action withdraw" href="{{ route('wallet.withdrawals.create') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5"/><path d="M4.5 19.5 H19.5"/></svg>
+                    <span>Withdraw</span>
+                </a>
+            @endif
         </div>
     </section>
 
@@ -170,7 +164,7 @@
                 @foreach ($historyItems as $moneyRequest)
                     <li>
                         <span class="info">
-                            <span>{{ $selectedHistory === 'deposits' ? 'UTR '.$moneyRequest->utr : 'To '.$moneyRequest->upi_id }}</span>
+                            <span>{{ $selectedHistory === 'deposits' ? 'UTR '.$moneyRequest->utr : 'To '.$moneyRequest->payoutTarget() }}</span>
                             <span class="meta">
                                 {{ $moneyRequest->created_at->format('d M, h:i A') }}
                                 @if ($moneyRequest->admin_note) · {{ $moneyRequest->admin_note }} @endif
@@ -225,49 +219,19 @@
         <a class="wallet-back" href="{{ route('jhindi-mindi') }}">&larr; Back to the game</a>
     </p>
 
-    @if (session('depositSubmitted'))
-        <dialog class="deposit-success" id="depositSuccess" aria-labelledby="depositSuccessTitle" aria-describedby="depositSuccessNote">
-            <div class="deposit-success-card">
-                <svg class="success-check" viewBox="0 0 52 52" aria-hidden="true"><path d="M14 27 L23 36 L39 18"/></svg>
-                @foreach (range(0, 11) as $sparkIndex)
-                    <span class="success-spark" aria-hidden="true" style="--spark-color: {{ ['#ffe14d', '#7dff8a', '#ff5a5f', '#5ab0ff'][$sparkIndex % 4] }}; --spark-angle: {{ $sparkIndex * 30 }}deg"></span>
-                @endforeach
-
-                <h2 id="depositSuccessTitle">Request Sent!</h2>
-                <p class="success-amount">₹{{ number_format(session('depositSubmitted.amount')) }}</p>
-
-                <ul class="success-details">
-                    <li><span>Account</span><b>{{ $player->name }}</b></li>
-                    <li><span>UTR</span><b>{{ session('depositSubmitted.utr') }}</b></li>
-                    <li><span>Status</span><b class="pending">Waiting for approval</b></li>
-                </ul>
-
-                <p class="success-note" id="depositSuccessNote">The coins will be added to your wallet as soon as the admin checks your UTR. Demo coins only.</p>
-
-                <button type="button" class="btn-gold" data-close-success>
-                    <span>OK</span>
-                </button>
-            </div>
-        </dialog>
+    @if ($player->hasPendingWagering())
+        <x-wagering-dialog :player="$player" />
     @endif
 
-    <x-slot:scripts>
-        <script>
-            (() => {
-                const successDialog = document.getElementById('depositSuccess');
+    @if (session('depositSubmitted'))
+        <x-wallet-dialog id="depositSuccess" title="Request Sent!" :amount="'₹'.number_format(session('depositSubmitted.amount'))" note="The coins will be added to your wallet as soon as the admin checks your UTR. Demo coins only." success open-on-load>
+            <li><span>Account</span><b>{{ $player->name }}</b></li>
+            <li><span>UTR</span><b>{{ session('depositSubmitted.utr') }}</b></li>
+            <li><span>Status</span><b class="pending">Waiting for approval</b></li>
 
-                if (! successDialog) {
-                    return;
-                }
-
-                successDialog.showModal();
-                successDialog.querySelector('[data-close-success]').addEventListener('click', () => successDialog.close());
-                successDialog.addEventListener('click', (event) => {
-                    if (event.target === successDialog) {
-                        successDialog.close();
-                    }
-                });
-            })();
-        </script>
-    </x-slot:scripts>
+            <x-slot:actions>
+                <button type="button" class="btn-gold" data-close-dialog><span>OK</span></button>
+            </x-slot:actions>
+        </x-wallet-dialog>
+    @endif
 </x-auth.layout>

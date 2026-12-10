@@ -90,13 +90,16 @@ class GameStateController extends Controller
     }
 
     /**
-     * @return array{balance: int, bets: list<array{symbol: string, amount: int, payout: int|null}>}
+     * @return array{balance: int, wagering_remaining: int, bets: list<array{symbol: string, amount: int, payout: int|null}>}
      */
     private function presentPlayer(User $player, Round $round): array
     {
+        /* Re-read the balance: sync() above may have just paid this player's winnings. */
+        $player->refresh();
+
         return [
-            /* Re-read the balance: sync() above may have just paid this player's winnings. */
-            'balance' => $player->refresh()->balance,
+            'balance' => $player->balance,
+            'wagering_remaining' => $player->wagering_remaining,
             'bets' => $round->bets()
                 ->whereBelongsTo($player)
                 ->orderBy('id')

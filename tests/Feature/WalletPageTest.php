@@ -38,6 +38,20 @@ class WalletPageTest extends TestCase
         $response->assertDontSee('name="utr"', false);
     }
 
+    public function test_withdraw_button_opens_the_wagering_popup_while_wagering_is_pending(): void
+    {
+        $player = User::factory()->withBalance(1500)->withWagering(75)->create();
+
+        $response = $this->withoutVite()->actingAs($player)->get(route('wallet'));
+
+        $response->assertOk();
+        $response->assertSee('Wagering left');
+        $response->assertSee('data-open-wagering-dialog', false);
+        $response->assertSee('id="wageringDialog"', false);
+        $response->assertSee('₹75');
+        $response->assertDontSee('href="'.route('wallet.withdrawals.create').'"', false);
+    }
+
     public function test_player_picks_which_history_to_see_from_the_tabs(): void
     {
         $response = $this->withoutVite()->actingAs(User::factory()->create())->get(route('wallet'));

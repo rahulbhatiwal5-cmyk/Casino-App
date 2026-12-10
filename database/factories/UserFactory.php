@@ -61,6 +61,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * A player who still has to bet this much before they can withdraw.
+     */
+    public function withWagering(int $wageringRemaining): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'wagering_remaining' => $wageringRemaining,
+        ]);
+    }
+
+    /**
      * An admin who can open the /admin panel.
      */
     public function admin(): static

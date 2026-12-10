@@ -33,6 +33,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'balance' => 'integer',
+            'wagering_remaining' => 'integer',
             'is_bot' => 'boolean',
             'is_active' => 'boolean',
             'is_admin' => 'boolean',
@@ -67,6 +68,14 @@ class User extends Authenticatable
     public function inviteLink(): string
     {
         return route('register', ['ref' => $this->referral_code]);
+    }
+
+    /**
+     * Whether the player still has to bet before they can withdraw.
+     */
+    public function hasPendingWagering(): bool
+    {
+        return $this->wagering_remaining > 0;
     }
 
     /**

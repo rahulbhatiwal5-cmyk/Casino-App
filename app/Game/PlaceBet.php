@@ -32,7 +32,7 @@ class PlaceBet
 
         return DB::transaction(function () use ($user, $round, $symbol, $amount, $maximumBets): Bet {
             /* Lock the player's row so two quick taps can't both slip under the bet limit. */
-            User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+            $lockedPlayer = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $round->isAcceptingBets()) {
                 throw new BetRejectedException('Bets are closed for this round.');
@@ -54,7 +54,22 @@ class PlaceBet
                 throw new BetRejectedException('Not enough balance. Add money to your wallet.');
             }
 
+            $this->lowerWagering($user, $lockedPlayer->wagering_remaining, $amount);
+
             return $bet;
         });
+    }
+
+    /**
+     * Every coin bet counts toward the wagering the player must finish before withdrawing.
+     */
+    private function lowerWagering(User $user, int $wageringRemaining, int $amount): void
+    {
+        $user->wagering_remaining = max(0, $wageringRemaining - $amount);
+        $user->syncOriginalAttribute('wagering_remaining');
+
+        if ($wageringRemaining > 0) {
+            User::query()->whereKey($user->getKey())->update(['wagering_remaining' => $user->wagering_remaining]);
+        }
     }
 }

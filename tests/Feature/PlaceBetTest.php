@@ -32,7 +32,7 @@ class PlaceBetTest extends TestCase
         $response = $this->actingAs($player)->postJson(route('game.bets.store'), ['symbol' => 'lal-paan', 'amount' => 120]);
 
         $response->assertCreated();
-        $response->assertExactJson(['bet' => ['symbol' => 'lal-paan', 'amount' => 120], 'balance' => 380]);
+        $response->assertExactJson(['bet' => ['symbol' => 'lal-paan', 'amount' => 120], 'balance' => 380, 'wagering_remaining' => 0]);
         $this->assertSame(380, $player->fresh()->balance);
         $this->assertDatabaseHas('bets', ['user_id' => $player->id, 'symbol' => 'lal-paan', 'amount' => 120, 'payout' => null]);
         $this->assertDatabaseHas('wallet_transactions', [
@@ -41,6 +41,30 @@ class PlaceBetTest extends TestCase
             'amount' => -120,
             'balance_after' => 380,
         ]);
+    }
+
+    public function test_each_bet_lowers_the_wagering_until_it_reaches_zero(): void
+    {
+        $player = User::factory()->withBalance(500)->withWagering(150)->create();
+
+        $this->actingAs($player)->postJson(route('game.bets.store'), ['symbol' => 'taj', 'amount' => 100])
+            ->assertCreated()
+            ->assertJson(['wagering_remaining' => 50]);
+        $this->getJson(route('game.state'))->assertJsonPath('player.wagering_remaining', 50);
+
+        $this->actingAs($player)->postJson(route('game.bets.store'), ['symbol' => 'flag', 'amount' => 80])
+            ->assertCreated()
+            ->assertJson(['wagering_remaining' => 0]);
+        $this->assertSame(0, $player->fresh()->wagering_remaining);
+    }
+
+    public function test_a_refused_bet_does_not_lower_the_wagering(): void
+    {
+        $player = User::factory()->withBalance(50)->withWagering(100)->create();
+
+        $this->actingAs($player)->postJson(route('game.bets.store'), ['symbol' => 'taj', 'amount' => 80])->assertUnprocessable();
+
+        $this->assertSame(100, $player->fresh()->wagering_remaining);
     }
 
     public function test_bets_are_refused_in_the_last_five_seconds_of_the_countdown(): void

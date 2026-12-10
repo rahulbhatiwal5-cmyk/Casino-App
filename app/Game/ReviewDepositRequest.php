@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Approves (crediting the player's wallet) or rejects a pending "add money" request.
+ * Approves (crediting the player's wallet and adding wagering) or rejects a pending "add money" request.
  */
 class ReviewDepositRequest
 {
@@ -35,8 +35,22 @@ class ReviewDepositRequest
                 "Deposit approved (UTR {$pendingRequest->utr})",
             );
 
+            $this->addWagering($pendingRequest);
+
             $this->referralRewards->rewardFirstDeposit($pendingRequest);
         });
+    }
+
+    /**
+     * The player must bet "wagering_percent" of the deposit before they can withdraw.
+     */
+    private function addWagering(DepositRequest $approvedRequest): void
+    {
+        $wageringAmount = (int) ceil($approvedRequest->amount * config('game.wagering_percent') / 100);
+
+        if ($wageringAmount > 0) {
+            User::query()->whereKey($approvedRequest->user_id)->increment('wagering_remaining', $wageringAmount);
+        }
     }
 
     public function reject(DepositRequest $depositRequest, User $admin, ?string $note): void

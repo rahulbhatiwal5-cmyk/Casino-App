@@ -27,6 +27,7 @@ class BetController extends Controller
         return response()->json([
             'bet' => ['symbol' => $bet->symbol->value, 'amount' => $bet->amount],
             'balance' => $player->balance,
+            'wagering_remaining' => $player->wagering_remaining,
         ], 201);
     }
 }

@@ -279,6 +279,24 @@
         a.balance { text-decoration: none; }
         a.balance:focus-visible { outline: 2px solid var(--gold-1); outline-offset: 2px; }
 
+        /* Wagering the player still has to bet before withdrawing, just left of the menu button. */
+        .wagering-strip {
+            flex-shrink: 0;
+            display: grid;
+            justify-items: center;
+            padding: 2px 9px;
+            border-radius: 10px;
+            border: 1px dashed rgba(255, 211, 107, .7);
+            background: rgba(0, 0, 0, .5);
+            color: #ffd9a0;
+            line-height: 1.1;
+            text-decoration: none;
+        }
+        .wagering-strip small { font-size: 8.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+        .wagering-strip b { color: #ffd36b; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .wagering-strip[hidden] { display: none; }
+        .wagering-strip:focus-visible { outline: 2px solid var(--gold-1); outline-offset: 2px; }
+
         /* Current round number, centred just under the Flag tile. */
         .round-badge {
             align-self: center;
@@ -1257,6 +1275,12 @@
                     @endauth
                 </div>
                 <div class="topbar-actions">
+                    @auth
+                        <a class="wagering-strip" id="wageringStrip" href="{{ route('wallet') }}" aria-label="Wagering left, bet to unlock withdraw" @unless (auth()->user()->hasPendingWagering()) hidden @endunless>
+                            <small>Wager</small>
+                            <b>₹<span id="wageringRemaining">{{ number_format(auth()->user()->wagering_remaining) }}</span></b>
+                        </a>
+                    @endauth
                     @guest
                         <a class="topbar-link" href="{{ route('login') }}">Login</a>
                     @endguest
@@ -1539,6 +1563,7 @@
                 clockOffsetMs: 0,
                 snapshot: null,
                 balance: {{ auth()->user()?->balance ?? 0 }},
+                wageringRemaining: {{ auth()->user()?->wagering_remaining ?? 0 }},
                 selectedSymbol: null,
                 infoSymbol: null,
                 amount: 10,
@@ -1558,6 +1583,8 @@
 
             const el = {
                 balance: document.getElementById('balance'),
+                wageringStrip: document.getElementById('wageringStrip'),
+                wageringRemaining: document.getElementById('wageringRemaining'),
                 round: document.getElementById('round'),
                 timer: document.getElementById('timer'),
                 timerLabel: document.getElementById('timerLabel'),
@@ -1810,6 +1837,10 @@
 
             const render = () => {
                 el.balance.textContent = formatRupees(state.balance);
+                if (el.wageringStrip) {
+                    el.wageringStrip.hidden = state.wageringRemaining <= 0;
+                    el.wageringRemaining.textContent = formatRupees(state.wageringRemaining);
+                }
 
                 const livePlayers = state.snapshot?.live_players ?? 0;
                 el.liveCount.textContent = formatRupees(livePlayers);
@@ -1960,6 +1991,9 @@
                 }
                 if (snapshot.player && !isBalanceOnHold()) {
                     state.balance = snapshot.player.balance;
+                }
+                if (snapshot.player) {
+                    state.wageringRemaining = snapshot.player.wagering_remaining;
                 }
                 if (round.dice && state.thrownRoundId !== round.id) {
                     throwDice(round);
@@ -2365,6 +2399,7 @@
                     }
 
                     state.balance = body.balance;
+                    state.wageringRemaining = body.wagering_remaining;
                     setMessage(`Bet ₹${formatRupees(body.bet.amount)} on ${SYMBOLS[body.bet.symbol].label}`, 'win');
                     closeDialog(el.betDialog);
                     await poll();

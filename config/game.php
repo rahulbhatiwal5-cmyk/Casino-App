@@ -67,9 +67,25 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'min_withdrawal' => 100,
+    'min_withdrawal' => 200,
 
     'max_withdrawal' => 50000,
+
+    /* Percent taken out of every withdrawal; the player receives the rest. */
+    'withdrawal_tax_percent' => 5,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Wagering
+    |--------------------------------------------------------------------------
+    |
+    | When a deposit is approved, this percent of it is added to the player's
+    | wagering. Every bet lowers the wagering by its stake, and the player
+    | can't withdraw until it reaches 0 (₹100 added = ₹50 to bet first).
+    |
+    */
+
+    'wagering_percent' => 50,
 
     /*
     |--------------------------------------------------------------------------

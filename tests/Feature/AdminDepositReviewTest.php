@@ -55,6 +55,28 @@ class AdminDepositReviewTest extends TestCase
         ]);
     }
 
+    public function test_approving_a_deposit_adds_half_of_it_as_wagering(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $player = User::factory()->withWagering(20)->create();
+        $depositRequest = DepositRequest::factory()->for($player)->create(['amount' => 100]);
+
+        $this->actingAs($admin)->post(route('admin.deposits.approve', $depositRequest));
+
+        $this->assertSame(70, $player->fresh()->wagering_remaining);
+    }
+
+    public function test_rejecting_a_deposit_adds_no_wagering(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $player = User::factory()->create();
+        $depositRequest = DepositRequest::factory()->for($player)->create(['amount' => 100]);
+
+        $this->actingAs($admin)->post(route('admin.deposits.reject', $depositRequest));
+
+        $this->assertSame(0, $player->fresh()->wagering_remaining);
+    }
+
     public function test_a_request_cannot_be_approved_twice(): void
     {
         $admin = User::factory()->admin()->create();
