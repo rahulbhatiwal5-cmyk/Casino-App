@@ -212,6 +212,40 @@ class GameRoundTest extends TestCase
         ]);
     }
 
+    public function test_state_serves_the_shared_totals_from_the_cache_until_the_game_loop_refreshes_them(): void
+    {
+        $round = app(RoundManager::class)->current();
+        $this->getJson(route('game.state'));
+        Bet::factory()->for($round)->for(User::factory())->create(['symbol' => Symbol::Taj, 'amount' => 100]);
+
+        $this->getJson(route('game.state'))->assertJsonPath('totals.taj', ['players' => 0, 'amount' => 0]);
+
+        $this->artisan('game:run', ['--once' => true])->assertSuccessful();
+
+        $this->getJson(route('game.state'))->assertJsonPath('totals.taj', ['players' => 1, 'amount' => 100]);
+    }
+
+    public function test_state_reports_this_requests_server_time_while_the_snapshot_is_cached(): void
+    {
+        $this->getJson(route('game.state'));
+
+        $this->travel(1)->seconds();
+
+        $this->getJson(route('game.state'))->assertJsonPath('server_time', now()->getTimestampMs());
+    }
+
+    public function test_state_shows_a_bet_the_player_just_placed_while_the_snapshot_is_cached(): void
+    {
+        $round = app(RoundManager::class)->current();
+        $player = User::factory()->create();
+        $this->actingAs($player)->getJson(route('game.state'));
+        Bet::factory()->for($round)->for($player)->create(['symbol' => Symbol::Hukum, 'amount' => 40]);
+
+        $response = $this->actingAs($player)->getJson(route('game.state'));
+
+        $response->assertJsonPath('player.bets', [['symbol' => 'hukum', 'amount' => 40, 'payout' => null]]);
+    }
+
     public function test_history_lists_the_last_five_results_newest_first_once_they_are_shown(): void
     {
         foreach (range(10, 5, -1) as $minutesAgo) {
