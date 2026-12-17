@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('welcome');
 
 Route::view('/jhindi-mindi', 'jhindi-mindi')->name('jhindi-mindi');
 Route::get('/game/state', GameStateController::class)->name('game.state');
@@ -92,6 +92,8 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::patch('/bots/{bot}/name', [Admin\BotController::class, 'rename'])->name('bots.rename');
 
     Route::get('/rounds', [Admin\RoundController::class, 'index'])->name('rounds.index');
+
+    Route::get('/visits', Admin\VisitReportController::class)->name('visits.index');
 
     Route::get('/control', [Admin\ControlController::class, 'show'])->name('control.show');
     Route::get('/control/live', [Admin\ControlController::class, 'live'])->name('control.live');

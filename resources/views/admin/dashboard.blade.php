@@ -3,6 +3,8 @@
         <x-admin.stat label="Pending add money" :value="$pendingDeposits" :href="route('admin.deposits.index')" />
         <x-admin.stat label="Pending withdrawals" :value="$pendingWithdrawals" :href="route('admin.withdrawals.index')" />
         <x-admin.stat label="Open reports" :value="$openReports" :href="route('admin.reports.index')" />
+        <x-admin.stat label="Online players (logged in)" :value="number_format($onlinePlayers)" />
+        <x-admin.stat label="Online guests" :value="number_format($onlineGuests)" />
         <x-admin.stat label="Real players" :value="number_format($playerCount)" />
         <x-admin.stat label="Active bots" :value="$activeBotCount.' / '.$botCount" :href="route('admin.bots.index')" />
         <x-admin.stat label="Player balances" :value="'₹'.number_format($playerBalances)" />
@@ -11,6 +13,8 @@
         <x-admin.stat label="House result today" :value="'₹'.number_format($playerStakeToday - $playerPayoutToday)" />
         <x-admin.stat label="Bot balances" :value="'₹'.number_format($botBalances)" />
     </div>
+
+    <p class="-mt-2 text-xs text-stone-500">Online = game page khula hai (pichhle ~{{ \App\Game\OnlinePresence::WINDOW_SECONDS }} sec me). Bots aur admins count nahi hote.</p>
 
     <x-admin.card title="Newest players">
         <div class="overflow-x-auto">

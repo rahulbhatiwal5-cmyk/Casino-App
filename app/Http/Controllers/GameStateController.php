@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Game\GameSnapshot;
+use App\Game\OnlinePresence;
 use App\Models\Bet;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -12,12 +13,15 @@ use Illuminate\Http\Request;
  * The live game snapshot the game page polls every second.
  *
  * The part every player shares comes from the cache (see GameSnapshot); only the signed-in
- * player's own balance and bets are read from MySQL per request.
+ * player's own balance and bets are read from MySQL per request. Each poll also marks its sender
+ * as online for the admin dashboard (see OnlinePresence).
  */
 class GameStateController extends Controller
 {
-    public function __invoke(Request $request, GameSnapshot $gameSnapshot): JsonResponse
+    public function __invoke(Request $request, GameSnapshot $gameSnapshot, OnlinePresence $onlinePresence): JsonResponse
     {
+        $onlinePresence->record($request);
+
         $snapshot = $gameSnapshot->current();
 
         return response()->json([

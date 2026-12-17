@@ -9,6 +9,7 @@
         'admin.bots.index' => 'Bots',
         'admin.control.show' => 'Control',
         'admin.rounds.index' => 'Rounds',
+        'admin.visits.index' => 'Visit reports',
         'admin.settings.edit' => 'Game Settings',
     ];
 @endphp
