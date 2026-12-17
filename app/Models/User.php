@@ -109,6 +109,16 @@ class User extends Authenticatable
     }
 
     /**
+     * SMS OTPs this player verified.
+     *
+     * @return HasMany<OtpVerification, $this>
+     */
+    public function otpVerifications(): HasMany
+    {
+        return $this->hasMany(OtpVerification::class);
+    }
+
+    /**
      * @return HasMany<Bet, $this>
      */
     public function bets(): HasMany

@@ -23,37 +23,35 @@ class RegistrationTest extends TestCase
             'name="name"',
             'name="country_code"',
             'name="mobile"',
-            'name="email"',
             'name="password"',
             'name="password_confirmation"',
+            '<span>Next</span>',
         ], false);
+        $response->assertDontSee('name="email"', false);
         $response->assertSee('<option value="+91" title="India" selected>', false);
         $response->assertSee('href="'.route('login').'"', false);
     }
 
-    public function test_valid_registration_creates_player_signs_them_in_and_redirects_to_game(): void
+    public function test_valid_registration_with_the_texted_otp_creates_player_signs_them_in_and_redirects_to_game(): void
     {
-        $response = $this->post(route('register.store'), $this->validPayload([
-            'mobile' => '98765 43210',
-            'email' => 'Rahul@Example.com',
-        ]));
+        $response = $this->registerWithOtp($this->validPayload(['mobile' => '98765 43210']));
 
         $response->assertRedirect(route('jhindi-mindi'));
 
-        $user = User::firstWhere('email', 'rahul@example.com');
+        $user = User::firstWhere('mobile', '9876543210');
         $this->assertNotNull($user);
         $this->assertSame('Rahul Kumar', $user->name);
         $this->assertSame('+91', $user->country_code);
-        $this->assertSame('9876543210', $user->mobile);
+        $this->assertNull($user->email);
         $this->assertTrue(Hash::check('Secret@123', $user->password));
         $this->assertAuthenticatedAs($user);
     }
 
     public function test_new_player_gets_twenty_free_coins_on_sign_up(): void
     {
-        $this->post(route('register.store'), $this->validPayload())->assertRedirect(route('jhindi-mindi'));
+        $this->registerWithOtp($this->validPayload())->assertRedirect(route('jhindi-mindi'));
 
-        $user = User::firstWhere('email', 'rahul@example.com');
+        $user = User::firstWhere('mobile', '9876543210');
         $this->assertSame(20, $user->balance);
         $this->assertDatabaseHas('wallet_transactions', [
             'user_id' => $user->id,
@@ -84,9 +82,9 @@ class RegistrationTest extends TestCase
         config(['game.welcome_bonus' => 0]);
 
         $this->get(route('register'))->assertDontSee('class="bonus-strip"', false);
-        $this->post(route('register.store'), $this->validPayload())->assertRedirect(route('jhindi-mindi'));
+        $this->registerWithOtp($this->validPayload())->assertRedirect(route('jhindi-mindi'));
 
-        $this->assertSame(0, User::firstWhere('email', 'rahul@example.com')->balance);
+        $this->assertSame(0, User::firstWhere('mobile', '9876543210')->balance);
         $this->assertDatabaseCount('wallet_transactions', 0);
     }
 
@@ -99,7 +97,6 @@ class RegistrationTest extends TestCase
             'name' => 'The full name field is required.',
             'country_code' => 'The country code field is required.',
             'mobile' => 'The mobile number field is required.',
-            'email' => 'The email address field is required.',
             'password' => 'The password field is required.',
         ]);
         $this->assertGuest();
@@ -128,7 +125,7 @@ class RegistrationTest extends TestCase
 
     public function test_accepts_non_indian_mobile_number_with_its_own_length(): void
     {
-        $response = $this->post(route('register.store'), $this->validPayload([
+        $response = $this->registerWithOtp($this->validPayload([
             'country_code' => '+977',
             'mobile' => '98012345',
         ]));
@@ -152,16 +149,6 @@ class RegistrationTest extends TestCase
         $response = $this->post(route('register.store'), $this->validPayload(['mobile' => '9876543210']));
 
         $response->assertSessionHasErrors(['mobile' => 'This mobile number is already registered.']);
-        $this->assertDatabaseCount('users', 1);
-    }
-
-    public function test_rejects_email_that_is_already_registered_in_any_letter_case(): void
-    {
-        User::factory()->create(['email' => 'rahul@example.com']);
-
-        $response = $this->post(route('register.store'), $this->validPayload(['email' => 'RAHUL@example.com']));
-
-        $response->assertSessionHasErrors(['email' => 'This email is already registered.']);
         $this->assertDatabaseCount('users', 1);
     }
 
@@ -201,7 +188,6 @@ class RegistrationTest extends TestCase
             'name' => 'Rahul Kumar',
             'country_code' => '+91',
             'mobile' => '9876543210',
-            'email' => 'rahul@example.com',
             'password' => 'Secret@123',
             'password_confirmation' => 'Secret@123',
         ], $overrides);

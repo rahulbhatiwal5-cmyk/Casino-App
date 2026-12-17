@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\RegistrationOtpController;
 use App\Http\Controllers\BetController;
 use App\Http\Controllers\ClaimReferralRewardsController;
 use App\Http\Controllers\DepositRequestController;
@@ -31,9 +33,17 @@ Route::view('/help', 'help')->name('help');
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
+    Route::get('/register/verify', [RegistrationOtpController::class, 'show'])->name('register.otp');
+    Route::post('/register/verify', [RegistrationOtpController::class, 'store'])->middleware('throttle:10,1')->name('register.otp.store');
+    Route::post('/register/verify/resend', [RegistrationOtpController::class, 'resend'])->middleware('throttle:3,1')->name('register.otp.resend');
 
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/login/otp', [OtpLoginController::class, 'create'])->name('login.otp');
+    Route::post('/login/otp', [OtpLoginController::class, 'store'])->middleware('throttle:5,1')->name('login.otp.send');
+    Route::get('/login/otp/verify', [OtpLoginController::class, 'show'])->name('login.otp.code');
+    Route::post('/login/otp/verify', [OtpLoginController::class, 'verify'])->middleware('throttle:10,1')->name('login.otp.verify');
+    Route::post('/login/otp/resend', [OtpLoginController::class, 'resend'])->middleware('throttle:3,1')->name('login.otp.resend');
 });
 
 Route::middleware('auth')->group(function () {

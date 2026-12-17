@@ -29,7 +29,7 @@
                         <tr>
                             <td class="py-2 pr-4">{{ $player->name }} @if ($player->is_admin)<span class="ml-1 rounded bg-amber-500/20 px-1.5 text-xs text-amber-300">admin</span>@endif</td>
                             <td class="py-2 pr-4">{{ $player->country_code }} {{ $player->mobile }}</td>
-                            <td class="py-2 pr-4">{{ $player->email }}</td>
+                            <td class="py-2 pr-4">{{ $player->email ?? '—' }}</td>
                             <td class="py-2 pr-4 text-right tabular-nums">₹{{ number_format($player->balance) }}</td>
                             <td class="py-2 text-right tabular-nums">{{ $player->pending_deposits_count }}</td>
                         </tr>

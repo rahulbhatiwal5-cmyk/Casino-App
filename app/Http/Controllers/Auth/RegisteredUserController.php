@@ -2,30 +2,31 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\WalletTransactionType;
-use App\Game\ReferralRewards;
-use App\Game\Wallet;
+use App\Enums\OtpPurpose;
+use App\Game\SmsOtp;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
     /**
-     * Show the registration page, pre-filling the invite code from an invite link (?ref=CODE).
+     * Show the registration page, pre-filling the invite code from an invite link (?ref=CODE)
+     * and the details of a sign-up still waiting for its OTP.
      */
     public function create(Request $request): View
     {
-        $inviteCode = strtoupper(trim((string) $request->query('ref')));
+        $pendingRegistration = $request->session()->get(OtpPurpose::Register->sessionKey(), []);
+        $inviteCode = strtoupper(trim((string) $request->query('ref', $pendingRegistration['referral_code'] ?? '')));
 
         return view('auth.register', [
             'countryCodes' => RegisterRequest::COUNTRY_CODES,
+            'pendingRegistration' => $pendingRegistration,
             'inviteCode' => $inviteCode,
             'inviter' => $inviteCode === '' ? null : User::query()->players()->firstWhere('referral_code', $inviteCode),
             'welcomeBonus' => (int) config('game.welcome_bonus'),
@@ -33,33 +34,34 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Create the account, credit the welcome bonus, record the inviter's reward to claim, sign the player in and send them to the game.
+     * Keep the sign-up details in the session, text an OTP to the mobile number and ask for it.
+     *
+     * The account is only created once the OTP is verified, see RegistrationOtpController.
      */
-    public function store(RegisterRequest $request, Wallet $wallet, ReferralRewards $referralRewards): RedirectResponse
+    public function store(RegisterRequest $request, SmsOtp $smsOtp): RedirectResponse
     {
-        $user = DB::transaction(function () use ($request, $wallet, $referralRewards): User {
-            $user = new User($request->safe()->only(['name', 'country_code', 'mobile', 'email', 'password']));
-            $user->referred_by = $request->filled('referral_code')
-                ? User::query()->players()->where('referral_code', $request->validated('referral_code'))->value('id')
-                : null;
-            $user->save();
+        $countryCode = $request->validated('country_code');
+        $mobile = $request->validated('mobile');
 
-            $welcomeBonus = (int) config('game.welcome_bonus');
-            if ($welcomeBonus > 0) {
-                $wallet->credit($user, $welcomeBonus, WalletTransactionType::WelcomeBonus, description: 'Free coins for joining');
-            }
+        $request->session()->put(OtpPurpose::Register->sessionKey(), [
+            'name' => $request->validated('name'),
+            'country_code' => $countryCode,
+            'mobile' => $mobile,
+            'password' => Hash::make($request->validated('password')),
+            'referral_code' => $request->validated('referral_code'),
+        ]);
 
-            $referralRewards->rewardSignup($user);
+        /* An OTP sent to this number moments ago is still valid: reuse it instead of texting again. */
+        if ($smsOtp->secondsUntilResend(OtpPurpose::Register, $countryCode, $mobile) > 0) {
+            return redirect()->route('register.otp')->with('status', 'An OTP was already sent to this number. Enter it below.');
+        }
 
-            return $user;
-        });
+        try {
+            $smsOtp->send(OtpPurpose::Register, $countryCode, $mobile, $request->ip());
+        } catch (ValidationException $exception) {
+            return redirect()->route('register.otp')->withErrors($exception->errors());
+        }
 
-        event(new Registered($user));
-
-        Auth::login($user);
-
-        $request->session()->regenerate();
-
-        return redirect()->route('jhindi-mindi');
+        return redirect()->route('register.otp')->with('status', 'OTP sent! Check your SMS messages.');
     }
 }

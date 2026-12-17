@@ -150,9 +150,10 @@ class AdminBotsTest extends TestCase
 
     public function test_bots_cannot_log_in(): void
     {
-        $bot = User::factory()->bot()->create(['password' => 'known-password']);
+        $bot = User::factory()->bot()->create(['password' => 'known-password', 'mobile' => '9000000001']);
 
-        $this->post(route('login.store'), ['login' => $bot->email, 'password' => 'known-password'])->assertSessionHasErrors('login');
+        $this->post(route('login.store'), ['mobile' => $bot->mobile, 'password' => 'known-password'])->assertSessionHasErrors('mobile');
+        $this->post(route('login.otp.send'), ['mobile' => $bot->mobile])->assertSessionHasErrors('mobile');
 
         $this->assertGuest();
     }
