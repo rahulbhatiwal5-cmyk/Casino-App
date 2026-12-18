@@ -76,9 +76,9 @@ class JhindiMindiPageTest extends TestCase
         $response = $this->withoutVite()->get(route('jhindi-mindi'));
 
         $response->assertSee('<ul class="win-bets" id="winBets"></ul>', false);
-        $response->assertSee('el.winAmount.textContent = `₹${formatRupees(totalWin)}`;', false);
+        $response->assertSee('countUpWinAmount(totalWin);', false);
         $response->assertSee('`Overall loss −₹${formatRupees(-overall)}`', false);
-        $response->assertSee("won ? `WON ₹\${formatRupees(bet.payout)}` : 'LOST'", false);
+        $response->assertSee("won ? `✓ WON ₹\${formatRupees(bet.payout)}` : '✕ LOST'", false);
         $response->assertSeeInOrder(['} else if (totalWin > 0) {', 'showWinPopup(round, bets, totalWin, totalBet)'], false);
     }
 }
