@@ -872,6 +872,39 @@
 
         .win-bet { margin-top: 4px; font-size: 13px; color: #e9cf9a; }
 
+        .win-bets { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; text-align: left; }
+        .win-bets li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 6px 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(125, 255, 138, .45);
+            background: rgba(20, 90, 30, .35);
+        }
+        .win-bets li.is-lost { border-color: rgba(255, 107, 107, .45); background: rgba(120, 15, 15, .4); }
+        .win-bets .win-bet-symbol {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: inset 0 -2px 0 #d8d0c0;
+        }
+        .win-bets .suit { font-size: 20px; text-shadow: none; }
+        .win-bets .suit-black { color: #111; }
+        .win-bets .icon-svg { width: 22px; height: 22px; }
+        .win-bets .win-bet-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; color: #fff; }
+        .win-bets .win-bet-name small { display: block; font-size: 11px; font-weight: 600; color: #e9cf9a; }
+        .win-bets .win-bet-result { font-size: 13px; font-weight: 800; color: #7dff8a; white-space: nowrap; }
+        .win-bets li.is-lost .win-bet-result { color: #ff6b6b; }
+
+        .win-overall { margin-top: 10px; font-size: 13px; font-weight: 800; color: #e9cf9a; }
+        .win-overall.is-profit { color: #7dff8a; }
+        .win-overall.is-loss { color: #ff6b6b; }
+
         .win-dice { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
         .win-dice .face {
             display: grid;
@@ -1412,13 +1445,15 @@
         </div>
     </dialog>
 
-    <div class="win-pop" id="winPop" role="alertdialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winAmountLine" hidden>
+    <div class="win-pop" id="winPop" role="alertdialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winAmount" hidden>
         <div class="win-card">
             <span class="win-crown" aria-hidden="true">{!! $crownSvg !!}</span>
             <p class="win-title" id="winTitle">YOU WON!</p>
-            <p class="win-amount" id="winAmountLine">₹<span id="winAmount">0</span></p>
+            <p class="win-amount" id="winAmount">₹0</p>
             <p class="win-bet" id="winBet"></p>
             <div class="win-dice" id="winDice"></div>
+            <ul class="win-bets" id="winBets"></ul>
+            <p class="win-overall" id="winOverall"></p>
             <button type="button" class="win-ok" id="winOk">OK</button>
             <p class="win-note"><span id="winAdminNote" hidden>Result set by admin · </span>Demo coins</p>
             @foreach (range(0, 11) as $sparkIndex)
@@ -1620,6 +1655,8 @@
                 symbolDialogBet: document.getElementById('symbolDialogBet'),
                 symbolDialogBettors: document.getElementById('symbolDialogBettors'),
                 winPop: document.getElementById('winPop'),
+                winBets: document.getElementById('winBets'),
+                winOverall: document.getElementById('winOverall'),
                 winAmount: document.getElementById('winAmount'),
                 winBet: document.getElementById('winBet'),
                 winDice: document.getElementById('winDice'),
@@ -1909,7 +1946,12 @@
                 }, hopStartsInMs);
             };
 
-            /* The win popup opens this long after the dice start rolling, and stays until the player taps OK. */
+            /*
+             * The win popup opens this long after the dice start rolling, and stays until the player taps OK.
+             * It opens only when at least one bet won. On top: what the player gets back (payouts include the
+             * stake, so a winning ₹10 bet shows ₹20). Below: every bet as won or lost, and the overall result
+             * (total paid back − total bet). All bets lost: no popup.
+             */
             const WIN_POPUP_DELAY_MS = 2000;
             let winPopupTimer = null;
 
@@ -1920,9 +1962,25 @@
 
             const showWinPopup = (round, bets, totalWin, totalBet) => {
                 const mySymbols = new Set(bets.filter((bet) => (bet.payout ?? 0) > 0).map((bet) => bet.symbol));
+                const overall = totalWin - totalBet;
 
-                el.winAmount.textContent = formatRupees(totalWin);
+                el.winAmount.textContent = `₹${formatRupees(totalWin)}`;
                 el.winBet.textContent = `Your bet ₹${formatRupees(totalBet)}`;
+                el.winOverall.className = `win-overall${overall > 0 ? ' is-profit' : (overall < 0 ? ' is-loss' : '')}`;
+                el.winOverall.textContent = overall > 0
+                    ? `Overall profit +₹${formatRupees(overall)}`
+                    : (overall < 0 ? `Overall loss −₹${formatRupees(-overall)}` : 'Overall: no profit, no loss');
+                el.winBets.innerHTML = bets
+                    .map((bet) => {
+                        const won = (bet.payout ?? 0) > 0;
+
+                        return `<li class="${won ? 'is-won' : 'is-lost'}">`
+                            + `<span class="win-bet-symbol">${SYMBOLS[bet.symbol].icon}</span>`
+                            + `<span class="win-bet-name">${SYMBOLS[bet.symbol].label}<small>Bet ₹${formatRupees(bet.amount)}</small></span>`
+                            + `<span class="win-bet-result">${won ? `WON ₹${formatRupees(bet.payout)}` : 'LOST'}</span>`
+                            + '</li>';
+                    })
+                    .join('');
                 el.winDice.innerHTML = round.dice
                     .map((face) => `<span class="face${mySymbols.has(face) ? ' is-yours' : ''}">${SYMBOLS[face].icon}</span>`)
                     .join('');
@@ -1960,7 +2018,16 @@
                 if (totalBet === 0) {
                     setMessage(`Result: ${names}`);
                 } else if (totalWin > 0) {
-                    setMessage(`You won ₹${formatRupees(totalWin)}! (${names})`, 'win');
+                    const overall = totalWin - totalBet;
+
+                    if (overall > 0) {
+                        setMessage(`You won ₹${formatRupees(totalWin)}! (${names})`, 'win');
+                    } else if (overall < 0) {
+                        setMessage(`Overall loss ₹${formatRupees(-overall)}. (${names})`, 'lose');
+                    } else {
+                        setMessage(`No profit, no loss. (${names})`);
+                    }
+
                     clearTimeout(winPopupTimer);
                     winPopupTimer = setTimeout(
                         () => showWinPopup(round, bets, totalWin, totalBet),
