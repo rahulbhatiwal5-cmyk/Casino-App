@@ -11,24 +11,25 @@ class LoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_page_renders_form_and_register_link(): void
+    public function test_login_page_asks_for_mobile_and_password_and_offers_otp_login(): void
     {
         $response = $this->get(route('login'));
 
         $response->assertOk();
         $response->assertSeeInOrder(['Jhindi Mindi', 'Welcome Back'], false);
-        $response->assertSeeInOrder(['name="login"', 'name="password"', 'name="remember"'], false);
+        $response->assertSeeInOrder(['name="mobile"', 'name="password"', 'name="remember"', 'href="'.route('login.otp').'"', 'Login with OTP'], false);
+        $response->assertDontSee('Email');
         $response->assertSee('href="'.route('register').'"', false);
     }
 
-    public function test_player_signs_in_with_email_in_any_letter_case(): void
+    public function test_email_can_no_longer_be_used_to_log_in(): void
     {
         $user = User::factory()->create(['email' => 'rahul@example.com']);
 
-        $response = $this->post(route('login.store'), ['login' => 'Rahul@Example.com', 'password' => 'password']);
+        $response = $this->post(route('login.store'), ['mobile' => $user->email, 'password' => 'password']);
 
-        $response->assertRedirect(route('jhindi-mindi'));
-        $this->assertAuthenticatedAs($user);
+        $response->assertSessionHasErrors(['mobile' => 'These credentials do not match our records.']);
+        $this->assertGuest();
     }
 
     /**
@@ -44,11 +45,11 @@ class LoginTest extends TestCase
     }
 
     #[DataProvider('mobileLoginFormats')]
-    public function test_player_signs_in_with_mobile_number(string $login): void
+    public function test_player_signs_in_with_mobile_number(string $mobile): void
     {
         $user = User::factory()->create(['country_code' => '+91', 'mobile' => '9876543210']);
 
-        $response = $this->post(route('login.store'), ['login' => $login, 'password' => 'password']);
+        $response = $this->post(route('login.store'), ['mobile' => $mobile, 'password' => 'password']);
 
         $response->assertRedirect(route('jhindi-mindi'));
         $this->assertAuthenticatedAs($user);
@@ -56,12 +57,12 @@ class LoginTest extends TestCase
 
     public function test_wrong_password_is_rejected_with_credentials_error(): void
     {
-        User::factory()->create(['email' => 'rahul@example.com']);
+        User::factory()->create(['mobile' => '9876543210']);
 
-        $response = $this->from(route('login'))->post(route('login.store'), ['login' => 'rahul@example.com', 'password' => 'wrong-password']);
+        $response = $this->from(route('login'))->post(route('login.store'), ['mobile' => '9876543210', 'password' => 'wrong-password']);
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors(['login' => 'These credentials do not match our records.']);
+        $response->assertSessionHasErrors(['mobile' => 'These credentials do not match our records.']);
         $this->assertGuest();
     }
 
@@ -70,7 +71,7 @@ class LoginTest extends TestCase
         $response = $this->post(route('login.store'), []);
 
         $response->assertSessionHasErrors([
-            'login' => 'The mobile number or email field is required.',
+            'mobile' => 'The mobile number field is required.',
             'password' => 'The password field is required.',
         ]);
         $this->assertGuest();
@@ -80,7 +81,7 @@ class LoginTest extends TestCase
     {
         $user = User::factory()->create(['remember_token' => null]);
 
-        $this->post(route('login.store'), ['login' => $user->email, 'password' => 'password', 'remember' => '1']);
+        $this->post(route('login.store'), ['mobile' => $user->mobile, 'password' => 'password', 'remember' => '1']);
 
         $this->assertNotNull($user->fresh()->remember_token);
     }
@@ -90,13 +91,13 @@ class LoginTest extends TestCase
         $user = User::factory()->create();
 
         foreach (range(1, 5) as $attempt) {
-            $this->post(route('login.store'), ['login' => $user->email, 'password' => 'wrong-password']);
+            $this->post(route('login.store'), ['mobile' => $user->mobile, 'password' => 'wrong-password']);
         }
 
-        $response = $this->post(route('login.store'), ['login' => $user->email, 'password' => 'password']);
+        $response = $this->post(route('login.store'), ['mobile' => $user->mobile, 'password' => 'password']);
 
-        $response->assertSessionHasErrors('login');
-        $this->assertStringStartsWith('Too many login attempts.', session('errors')->first('login'));
+        $response->assertSessionHasErrors('mobile');
+        $this->assertStringStartsWith('Too many login attempts.', session('errors')->first('mobile'));
         $this->assertGuest();
     }
 

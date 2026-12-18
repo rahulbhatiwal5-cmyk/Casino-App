@@ -70,4 +70,15 @@ class JhindiMindiPageTest extends TestCase
         $response->assertSee('Educational demo project.');
         $response->assertSee('Bot players are simulated and are included in the player counts, totals and name lists.');
     }
+
+    public function test_win_popup_shows_the_amount_won_on_top_and_each_bet_below_only_when_a_bet_won(): void
+    {
+        $response = $this->withoutVite()->get(route('jhindi-mindi'));
+
+        $response->assertSee('<ul class="win-bets" id="winBets"></ul>', false);
+        $response->assertSee('countUpWinAmount(totalWin);', false);
+        $response->assertSee('`Overall loss −₹${formatRupees(-overall)}`', false);
+        $response->assertSee("won ? `✓ WON ₹\${formatRupees(bet.payout)}` : '✕ LOST'", false);
+        $response->assertSeeInOrder(['} else if (totalWin > 0) {', 'showWinPopup(round, bets, totalWin, totalBet)'], false);
+    }
 }

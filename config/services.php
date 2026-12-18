@@ -18,6 +18,11 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'renflair' => [
+        'key' => env('RENFLAIR_SMS_API_KEY'),
+        'url' => env('RENFLAIR_SMS_URL', 'https://sms.renflair.in/V1.php'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

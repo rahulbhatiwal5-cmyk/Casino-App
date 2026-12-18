@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class LoginRequest extends FormRequest
 {
     /**
-     * Failed attempts allowed per login + IP before the user is locked out for a minute.
+     * Failed attempts allowed per mobile number + IP before the user is locked out for a minute.
      */
     private const MAX_ATTEMPTS = 5;
 
@@ -34,7 +34,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'login' => ['required', 'string', 'max:255'],
+            'mobile' => ['required', 'string', 'max:20'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
         ];
@@ -48,12 +48,12 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'login' => 'mobile number or email',
+            'mobile' => 'mobile number',
         ];
     }
 
     /**
-     * Attempt to authenticate with the given email or mobile number.
+     * Attempt to authenticate with the given mobile number and password.
      *
      * @throws ValidationException
      */
@@ -68,7 +68,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'login' => trans('auth.failed'),
+                'mobile' => trans('auth.failed'),
             ]);
         }
 
@@ -76,27 +76,24 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Build the credentials, matching on email when the login contains "@", otherwise on mobile.
+     * Build the credentials from the mobile number and password.
      *
-     * @return array{email?: string, mobile?: string, password: string}
+     * @return array{mobile: string, password: string}
      */
     public function credentials(): array
     {
-        $login = trim($this->string('login')->toString());
-
-        if (str_contains($login, '@')) {
-            return ['email' => strtolower($login), 'password' => $this->string('password')->toString()];
-        }
-
-        return ['mobile' => $this->nationalMobileNumber($login), 'password' => $this->string('password')->toString()];
+        return [
+            'mobile' => self::nationalMobileNumber($this->string('mobile')->toString()),
+            'password' => $this->string('password')->toString(),
+        ];
     }
 
     /**
      * Strip formatting and any known dial code prefix (e.g. "+91 98765-43210" becomes "9876543210").
      */
-    private function nationalMobileNumber(string $login): string
+    public static function nationalMobileNumber(string $typedMobile): string
     {
-        $compact = preg_replace('/[^\d+]/', '', $login);
+        $compact = preg_replace('/[^\d+]/', '', trim($typedMobile));
 
         if (str_starts_with($compact, '+')) {
             foreach (array_keys(RegisterRequest::COUNTRY_CODES) as $countryCode) {
@@ -125,7 +122,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'login' => trans('auth.throttle', [
+            'mobile' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -137,6 +134,6 @@ class LoginRequest extends FormRequest
      */
     private function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('login')->toString()).'|'.$this->ip());
+        return Str::transliterate(self::nationalMobileNumber($this->string('mobile')->toString()).'|'.$this->ip());
     }
 }

@@ -34,13 +34,12 @@ class RegisterRequest extends FormRequest
     }
 
     /**
-     * Normalise the mobile number and email before validation.
+     * Normalise the mobile number and invite code before validation.
      */
     protected function prepareForValidation(): void
     {
         $this->merge([
             'mobile' => preg_replace('/\D+/', '', (string) $this->input('mobile')),
-            'email' => strtolower(trim((string) $this->input('email'))),
             'referral_code' => strtoupper(trim((string) $this->input('referral_code'))) ?: null,
         ]);
     }
@@ -61,7 +60,6 @@ class RegisterRequest extends FormRequest
                 Rule::when($this->input('country_code') === '+91', ['regex:/^[6-9]\d{9}$/']),
                 Rule::unique(User::class),
             ],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['required', 'confirmed', Password::defaults()],
             'referral_code' => [
                 'nullable',
@@ -81,7 +79,6 @@ class RegisterRequest extends FormRequest
         return [
             'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'mobile.unique' => 'This mobile number is already registered.',
-            'email.unique' => 'This email is already registered.',
             'referral_code.exists' => 'This invite code is not valid. Check it or leave it empty.',
         ];
     }
@@ -96,7 +93,6 @@ class RegisterRequest extends FormRequest
         return [
             'name' => 'full name',
             'mobile' => 'mobile number',
-            'email' => 'email address',
             'referral_code' => 'invite code',
         ];
     }

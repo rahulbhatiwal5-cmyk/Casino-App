@@ -818,7 +818,7 @@
         .live-summary { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 14px; font-weight: 800; color: #fff; }
         .live-summary .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #2ee25a; box-shadow: 0 0 6px #2ee25a; }
 
-        /* Win popup */
+        /* Win popup: rotating light rays behind a gold-framed card with a ribbon title. */
         .win-pop {
             position: fixed;
             inset: 0;
@@ -826,90 +826,275 @@
             display: grid;
             place-items: center;
             padding: 16px;
-            background: radial-gradient(circle at 50% 45%, rgba(255, 200, 60, .22) 0%, rgba(10, 0, 0, .78) 60%);
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 42%, rgba(120, 20, 10, .55) 0%, rgba(8, 0, 0, .9) 65%);
             animation: win-fade .25s ease-out;
         }
         .win-pop[hidden] { display: none; }
 
-        .win-card {
-            position: relative;
-            width: min(300px, 100%);
-            padding: 26px 20px 18px;
-            border-radius: 22px;
-            border: 2px solid var(--gold-2);
-            text-align: center;
-            background:
-                radial-gradient(ellipse 90% 60% at 50% 0%, #8a2416 0%, transparent 70%),
-                linear-gradient(180deg, #4a0a0b 0%, #2b0506 100%);
-            box-shadow: 0 0 0 4px #3a0608, 0 0 40px rgba(255, 210, 77, .55), 0 18px 40px rgba(0, 0, 0, .6);
-            animation: win-pop-in .5s cubic-bezier(.2, 1.4, .4, 1);
+        .win-rays {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            width: 760px;
+            height: 760px;
+            margin: -380px 0 0 -380px;
+            border-radius: 50%;
+            background: repeating-conic-gradient(from 0deg, rgba(255, 214, 90, .24) 0deg 9deg, transparent 9deg 24deg);
+            -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+            mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+            pointer-events: none;
+            animation: win-rays-spin 18s linear infinite;
         }
 
-        .win-crown { display: block; width: 64px; height: 52px; margin: -58px auto 6px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
-        .win-crown .icon-svg { width: 64px; height: 52px; }
+        .win-card {
+            position: relative;
+            width: min(312px, 100%);
+            margin-top: 34px;
+            padding: 34px 18px 16px;
+            border: 3px solid transparent;
+            border-radius: 24px;
+            text-align: center;
+            background:
+                radial-gradient(ellipse 100% 55% at 50% 0%, #9a2a18 0%, transparent 70%) padding-box,
+                linear-gradient(180deg, #4f0b0c 0%, #2a0405 100%) padding-box,
+                linear-gradient(135deg, #fff3a6 0%, #c98a12 22%, #fff3a6 45%, #b9780f 70%, #fff3a6 100%) border-box;
+            box-shadow: 0 0 0 5px rgba(58, 6, 8, .9), 0 0 60px rgba(255, 200, 60, .45), 0 24px 50px rgba(0, 0, 0, .7);
+            animation: win-pop-in .6s cubic-bezier(.2, 1.4, .4, 1);
+        }
+
+        /* A light sweep across the card; clipped to the card so it doesn't spill out. */
+        .win-shine {
+            position: absolute;
+            inset: 0;
+            border-radius: 21px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .win-shine::after {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -60%;
+            width: 40%;
+            height: 140%;
+            background: linear-gradient(90deg, transparent, rgba(255, 240, 180, .16), transparent);
+            transform: skewX(-20deg);
+            animation: win-shine 3.2s ease-in-out .7s infinite;
+        }
+
+        /* Little stars twinkling inside the card, mostly around its edges. */
+        .win-star {
+            position: absolute;
+            top: var(--star-y);
+            left: var(--star-x);
+            width: var(--star-size);
+            height: var(--star-size);
+            opacity: 0;
+            pointer-events: none;
+            filter: drop-shadow(0 0 2px #f5c842) drop-shadow(0 0 4px rgba(217, 154, 16, .9));
+            animation: win-twinkle var(--star-time) ease-in-out var(--star-delay) infinite;
+        }
+        /* The star shape sits on a pseudo-element so the glow above isn't clipped away with it. */
+        .win-star::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, #fff3a6 0%, #f5c842 40%, #d99a10 100%);
+            clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+        }
+
+        .win-crown {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            width: 78px;
+            height: 64px;
+            margin-left: -39px;
+            filter: drop-shadow(0 0 14px rgba(255, 214, 90, .75)) drop-shadow(0 4px 4px rgba(0, 0, 0, .5));
+            animation: win-crown-bob 1.8s ease-in-out infinite alternate;
+        }
+        .win-crown .icon-svg { width: 78px; height: 64px; }
+
+        .win-ribbon {
+            position: relative;
+            margin: 0 -30px;
+            padding: 5px 0 7px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #4ee36a 0%, #1fa83f 50%, #0f6e25 100%);
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 6px 12px rgba(0, 0, 0, .45);
+        }
+        .win-ribbon::before,
+        .win-ribbon::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            border-top: 10px solid #0a4417;
+        }
+        .win-ribbon::before { left: 0; border-left: 12px solid transparent; }
+        .win-ribbon::after { right: 0; border-right: 12px solid transparent; }
 
         .win-title {
             font-family: 'Lilita One', 'Poppins', sans-serif;
             font-weight: 400;
-            font-size: 34px;
-            letter-spacing: 1px;
-            background: linear-gradient(180deg, var(--gold-1) 10%, var(--gold-2) 50%, #c9860f 90%);
+            font-size: 36px;
+            line-height: 1.1;
+            letter-spacing: 2px;
+            background: linear-gradient(180deg, #fffbe0 10%, var(--gold-1) 35%, var(--gold-2) 65%, #d99a10 90%);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            filter: drop-shadow(0 2px 0 #5a2a00);
+            filter: drop-shadow(0 2px 0 #0a4417) drop-shadow(0 0 10px rgba(255, 214, 90, .5));
         }
 
         .win-amount {
-            margin-top: 2px;
+            margin-top: 14px;
             font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: 44px;
-            line-height: 1.1;
+            font-size: 54px;
+            line-height: 1;
             color: #7dff8a;
-            text-shadow: 0 0 18px rgba(125, 255, 138, .55), 0 3px 0 #0d4a16;
-            animation: win-amount-pulse .9s ease-in-out infinite alternate;
+            text-shadow: 0 0 22px rgba(125, 255, 138, .6), 0 4px 0 #0d4a16;
+            font-variant-numeric: tabular-nums;
+        }
+        .win-amount.is-landed { animation: win-amount-land .45s cubic-bezier(.2, 1.6, .4, 1), win-amount-glow 1.2s ease-in-out .45s infinite alternate; }
+
+        .win-bet {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 3px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(245, 200, 66, .35);
+            background: rgba(0, 0, 0, .3);
+            font-size: 12px;
+            font-weight: 600;
+            color: #e9cf9a;
         }
 
-        .win-bet { margin-top: 4px; font-size: 13px; color: #e9cf9a; }
-
-        .win-dice { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+        .win-dice {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 10px 0;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, .28);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5);
+        }
         .win-dice .face {
             display: grid;
             place-items: center;
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #fff 0%, #f1ebde 100%);
+            box-shadow: inset 0 -3px 0 #d8d0c0, 0 3px 6px rgba(0, 0, 0, .5);
+            animation: win-die-drop .5s cubic-bezier(.2, 1.5, .4, 1) calc(.35s + var(--i, 0) * .12s) both;
+        }
+        .win-dice .face.is-yours {
+            box-shadow: inset 0 -3px 0 #d8d0c0, 0 0 0 3px #7dff8a, 0 0 16px #7dff8a;
+            animation:
+                win-die-drop .5s cubic-bezier(.2, 1.5, .4, 1) calc(.35s + var(--i, 0) * .12s) both,
+                win-die-glow 1s ease-in-out 1s infinite alternate;
+        }
+        .win-dice .suit { font-size: 28px; text-shadow: none; }
+        .win-dice .suit-black { color: #111; }
+        .win-dice .icon-svg { width: 30px; height: 30px; }
+
+        .win-bets { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-top: 12px; text-align: left; }
+        .win-bets li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 6px 6px 6px;
+            border-radius: 14px;
+            border: 1px solid rgba(125, 255, 138, .55);
+            background: linear-gradient(90deg, rgba(40, 150, 60, .45) 0%, rgba(20, 80, 30, .3) 100%);
+            box-shadow: 0 0 14px rgba(125, 255, 138, .18);
+            animation: win-row-in .4s ease-out calc(.6s + var(--i, 0) * .12s) both;
+        }
+        .win-bets li.is-lost {
+            border-color: rgba(255, 107, 107, .35);
+            background: rgba(90, 10, 10, .45);
+            box-shadow: none;
+        }
+        .win-bets li.is-lost .win-bet-symbol { filter: grayscale(.7); opacity: .7; }
+        .win-bets .win-bet-symbol {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 34px;
+            height: 34px;
             border-radius: 9px;
             background: #fff;
-            box-shadow: inset 0 -3px 0 #d8d0c0, 0 2px 6px rgba(0, 0, 0, .4);
+            box-shadow: inset 0 -2px 0 #d8d0c0;
         }
-        .win-dice .face.is-yours { box-shadow: inset 0 -3px 0 #d8d0c0, 0 0 0 3px #7dff8a, 0 0 12px #7dff8a; }
-        .win-dice .suit { font-size: 26px; text-shadow: none; }
-        .win-dice .suit-black { color: #111; }
-        .win-dice .icon-svg { width: 28px; height: 28px; }
+        .win-bets .suit { font-size: 22px; text-shadow: none; }
+        .win-bets .suit-black { color: #111; }
+        .win-bets .icon-svg { width: 24px; height: 24px; }
+        .win-bets .win-bet-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; color: #fff; }
+        .win-bets .win-bet-name small { display: block; font-size: 11px; font-weight: 600; color: #e9cf9a; }
+        .win-bets .win-bet-result {
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #7dff8a 0%, #2fbf4a 100%);
+            box-shadow: 0 2px 0 #13661f;
+            font-size: 12px;
+            font-weight: 800;
+            color: #063d10;
+            white-space: nowrap;
+        }
+        .win-bets li.is-lost .win-bet-result { background: linear-gradient(180deg, #ff8a8a 0%, #d63030 100%); box-shadow: 0 2px 0 #6e1010; color: #fff; }
+
+        .win-overall {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, .3);
+            font-size: 13px;
+            font-weight: 800;
+            color: #e9cf9a;
+            animation: win-row-in .4s ease-out .9s both;
+        }
+        .win-overall.is-profit { color: #7dff8a; box-shadow: inset 0 0 0 1px rgba(125, 255, 138, .45); }
+        .win-overall.is-loss { color: #ff8a8a; box-shadow: inset 0 0 0 1px rgba(255, 107, 107, .4); }
 
         .win-ok {
+            position: relative;
             display: block;
             width: 100%;
-            margin-top: 18px;
-            padding: 11px 0;
+            margin-top: 16px;
+            padding: 12px 0;
             border: 0;
-            border-radius: 12px;
+            border-radius: 14px;
+            overflow: hidden;
             background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 45%, #d99a10 100%);
-            box-shadow: 0 4px 0 #8a5a06, 0 6px 14px rgba(0, 0, 0, .4);
+            box-shadow: 0 5px 0 #8a5a06, 0 8px 18px rgba(0, 0, 0, .45), 0 0 20px rgba(255, 214, 90, .35);
             font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: 22px;
-            letter-spacing: 1px;
+            font-size: 24px;
+            letter-spacing: 2px;
             color: #4a1a00;
             cursor: pointer;
         }
-        .win-ok:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a06; }
+        .win-ok::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -60%;
+            width: 40%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent);
+            transform: skewX(-20deg);
+            animation: win-shine 2.4s ease-in-out 1.2s infinite;
+        }
+        .win-ok:active { transform: translateY(4px); box-shadow: 0 1px 0 #8a5a06; }
         .win-ok:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
         .win-note { margin-top: 10px; font-size: 11px; color: #c9a35a; }
 
         .win-spark {
             position: absolute;
-            top: 50%;
+            top: 46%;
             left: 50%;
             width: 9px;
             height: 9px;
@@ -917,19 +1102,50 @@
             background: var(--spark-color);
             opacity: 0;
             pointer-events: none;
-            animation: win-spark 1.1s ease-out .15s forwards;
+            animation: win-spark 1.2s ease-out .2s forwards;
         }
+        .win-spark:nth-of-type(3n) { border-radius: 50%; }
+        .win-spark:nth-of-type(3n + 1) { width: 5px; height: 12px; }
 
         @keyframes win-fade { from { opacity: 0; } }
+        @keyframes win-twinkle {
+            0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1) rotate(90deg); }
+        }
+        @keyframes win-rays-spin { to { transform: rotate(360deg); } }
         @keyframes win-pop-in { from { transform: scale(.4) rotate(-6deg); opacity: 0; } }
-        @keyframes win-amount-pulse { to { transform: scale(1.07); } }
+        @keyframes win-shine { 0% { left: -60%; } 45%, 100% { left: 130%; } }
+        @keyframes win-crown-bob { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-6px) rotate(4deg); } }
+        @keyframes win-amount-land { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
+        @keyframes win-amount-glow { to { text-shadow: 0 0 34px rgba(125, 255, 138, .9), 0 4px 0 #0d4a16; } }
+        @keyframes win-die-drop { from { transform: translateY(-26px) scale(.6); opacity: 0; } }
+        @keyframes win-die-glow { to { box-shadow: inset 0 -3px 0 #d8d0c0, 0 0 0 3px #7dff8a, 0 0 26px #7dff8a; } }
+        @keyframes win-row-in { from { transform: translateX(-18px); opacity: 0; } }
         @keyframes win-spark {
             0% { opacity: 1; transform: translate(-50%, -50%) rotate(0) translateY(0); }
-            100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(-170px) rotate(220deg); }
+            100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(-200px) rotate(260deg); }
+        }
+
+        /* Short phones: tighten the card so it fits without scrolling. */
+        @media (max-height: 680px) {
+            .win-card { margin-top: 28px; padding: 30px 14px 12px; }
+            .win-crown { top: -44px; }
+            .win-title { font-size: 30px; }
+            .win-amount { margin-top: 10px; font-size: 42px; }
+            .win-bet { margin-top: 6px; }
+            .win-dice { margin-top: 10px; padding: 7px 0; }
+            .win-dice .face { width: 36px; height: 36px; }
+            .win-bets { gap: 5px; margin-top: 8px; }
+            .win-bets li { padding: 4px; }
+            .win-overall { margin-top: 8px; }
+            .win-ok { margin-top: 12px; padding: 9px 0; font-size: 20px; }
+            .win-note { margin-top: 6px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .win-pop, .win-card, .win-amount { animation: none; }
+            .win-pop, .win-card, .win-amount, .win-amount.is-landed, .win-crown, .win-rays, .win-dice .face, .win-dice .face.is-yours,
+            .win-bets li, .win-overall, .win-shine::after, .win-ok::after { animation: none; }
+            .win-star { animation: none; opacity: .8; }
             .win-spark { display: none; }
         }
 
@@ -1412,17 +1628,24 @@
         </div>
     </dialog>
 
-    <div class="win-pop" id="winPop" role="alertdialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winAmountLine" hidden>
+    <div class="win-pop" id="winPop" role="alertdialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winAmount" hidden>
+        <div class="win-rays" aria-hidden="true"></div>
         <div class="win-card">
+            <span class="win-shine" aria-hidden="true"></span>
+            @foreach ([[4, 3, 10, 0, 1.6], [90, 4, 12, .6, 1.9], [11, 25, 11, .3, 1.7], [82, 23, 13, 1, 2.1], [21, 36, 8, 1.3, 1.5], [74, 35, 9, .2, 1.8], [2, 47, 8, .9, 2], [93, 50, 9, .4, 1.6], [3, 72, 10, 1.5, 1.9], [93, 76, 8, .7, 1.7], [7, 92, 11, .1, 2.2], [88, 93, 10, 1.2, 1.8], [49, 96, 8, .5, 1.6], [35, 15, 7, 1.7, 1.4]] as [$starX, $starY, $starSize, $starDelay, $starTime])
+                <span class="win-star" aria-hidden="true" style="--star-x: {{ $starX }}%; --star-y: {{ $starY }}%; --star-size: {{ $starSize }}px; --star-delay: {{ $starDelay }}s; --star-time: {{ $starTime }}s"></span>
+            @endforeach
             <span class="win-crown" aria-hidden="true">{!! $crownSvg !!}</span>
-            <p class="win-title" id="winTitle">YOU WON!</p>
-            <p class="win-amount" id="winAmountLine">₹<span id="winAmount">0</span></p>
+            <div class="win-ribbon"><p class="win-title" id="winTitle">YOU WON!</p></div>
+            <p class="win-amount" id="winAmount">₹0</p>
             <p class="win-bet" id="winBet"></p>
             <div class="win-dice" id="winDice"></div>
-            <button type="button" class="win-ok" id="winOk">OK</button>
+            <ul class="win-bets" id="winBets"></ul>
+            <p class="win-overall" id="winOverall"></p>
+            <button type="button" class="win-ok" id="winOk">COLLECT</button>
             <p class="win-note"><span id="winAdminNote" hidden>Result set by admin · </span>Demo coins</p>
-            @foreach (range(0, 11) as $sparkIndex)
-                <span class="win-spark" style="--spark-color: {{ ['#ffe14d', '#7dff8a', '#ff5a5f', '#5ab0ff'][$sparkIndex % 4] }}; --spark-angle: {{ $sparkIndex * 30 }}deg"></span>
+            @foreach (range(0, 17) as $sparkIndex)
+                <span class="win-spark" style="--spark-color: {{ ['#ffe14d', '#7dff8a', '#ff5a5f', '#5ab0ff', '#fff3a6', '#ff9f43'][$sparkIndex % 6] }}; --spark-angle: {{ $sparkIndex * 20 }}deg"></span>
             @endforeach
         </div>
     </div>
@@ -1620,6 +1843,8 @@
                 symbolDialogBet: document.getElementById('symbolDialogBet'),
                 symbolDialogBettors: document.getElementById('symbolDialogBettors'),
                 winPop: document.getElementById('winPop'),
+                winBets: document.getElementById('winBets'),
+                winOverall: document.getElementById('winOverall'),
                 winAmount: document.getElementById('winAmount'),
                 winBet: document.getElementById('winBet'),
                 winDice: document.getElementById('winDice'),
@@ -1909,22 +2134,82 @@
                 }, hopStartsInMs);
             };
 
-            /* The win popup opens this long after the dice start rolling, and stays until the player taps OK. */
+            /*
+             * The win popup opens this long after the dice start rolling, and stays until the player taps OK.
+             * It opens only when at least one bet won. On top: what the player gets back (payouts include the
+             * stake, so a winning ₹10 bet shows ₹20). Below: every bet as won or lost, and the overall result
+             * (total paid back − total bet). All bets lost: no popup.
+             */
             const WIN_POPUP_DELAY_MS = 2000;
+            const WIN_COUNT_UP_MS = 900;
+            const WIN_COUNT_UP_STARTS_MS = 300;
             let winPopupTimer = null;
+            let winCountUpFrame = null;
 
             const hideWinPopup = () => {
                 clearTimeout(winPopupTimer);
+                cancelAnimationFrame(winCountUpFrame);
                 el.winPop.hidden = true;
+            };
+
+            /* Counts the amount up from ₹0 once the card has popped in, then bumps it. */
+            const countUpWinAmount = (amount) => {
+                el.winAmount.classList.remove('is-landed');
+
+                const land = () => {
+                    el.winAmount.textContent = `₹${formatRupees(amount)}`;
+                    el.winAmount.classList.add('is-landed');
+                };
+
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    land();
+
+                    return;
+                }
+
+                const startsAt = performance.now() + WIN_COUNT_UP_STARTS_MS;
+                el.winAmount.textContent = '₹0';
+
+                const step = (now) => {
+                    const progress = Math.min(1, Math.max(0, (now - startsAt) / WIN_COUNT_UP_MS));
+
+                    if (progress === 1) {
+                        land();
+
+                        return;
+                    }
+
+                    el.winAmount.textContent = `₹${formatRupees(Math.round(amount * (1 - (1 - progress) ** 3)))}`;
+                    winCountUpFrame = requestAnimationFrame(step);
+                };
+
+                cancelAnimationFrame(winCountUpFrame);
+                winCountUpFrame = requestAnimationFrame(step);
             };
 
             const showWinPopup = (round, bets, totalWin, totalBet) => {
                 const mySymbols = new Set(bets.filter((bet) => (bet.payout ?? 0) > 0).map((bet) => bet.symbol));
+                const overall = totalWin - totalBet;
 
-                el.winAmount.textContent = formatRupees(totalWin);
+                countUpWinAmount(totalWin);
                 el.winBet.textContent = `Your bet ₹${formatRupees(totalBet)}`;
+                el.winOverall.className = `win-overall${overall > 0 ? ' is-profit' : (overall < 0 ? ' is-loss' : '')}`;
+                el.winOverall.textContent = overall > 0
+                    ? `Overall profit +₹${formatRupees(overall)}`
+                    : (overall < 0 ? `Overall loss −₹${formatRupees(-overall)}` : 'Overall: no profit, no loss');
+                el.winBets.innerHTML = bets
+                    .map((bet, index) => {
+                        const won = (bet.payout ?? 0) > 0;
+
+                        return `<li class="${won ? 'is-won' : 'is-lost'}" style="--i: ${index}">`
+                            + `<span class="win-bet-symbol">${SYMBOLS[bet.symbol].icon}</span>`
+                            + `<span class="win-bet-name">${SYMBOLS[bet.symbol].label}<small>Bet ₹${formatRupees(bet.amount)}</small></span>`
+                            + `<span class="win-bet-result">${won ? `✓ WON ₹${formatRupees(bet.payout)}` : '✕ LOST'}</span>`
+                            + '</li>';
+                    })
+                    .join('');
                 el.winDice.innerHTML = round.dice
-                    .map((face) => `<span class="face${mySymbols.has(face) ? ' is-yours' : ''}">${SYMBOLS[face].icon}</span>`)
+                    .map((face, index) => `<span class="face${mySymbols.has(face) ? ' is-yours' : ''}" style="--i: ${index}">${SYMBOLS[face].icon}</span>`)
                     .join('');
                 el.winAdminNote.hidden = !round.result_set_by_admin;
 
@@ -1960,7 +2245,16 @@
                 if (totalBet === 0) {
                     setMessage(`Result: ${names}`);
                 } else if (totalWin > 0) {
-                    setMessage(`You won ₹${formatRupees(totalWin)}! (${names})`, 'win');
+                    const overall = totalWin - totalBet;
+
+                    if (overall > 0) {
+                        setMessage(`You won ₹${formatRupees(totalWin)}! (${names})`, 'win');
+                    } else if (overall < 0) {
+                        setMessage(`Overall loss ₹${formatRupees(-overall)}. (${names})`, 'lose');
+                    } else {
+                        setMessage(`No profit, no loss. (${names})`);
+                    }
+
                     clearTimeout(winPopupTimer);
                     winPopupTimer = setTimeout(
                         () => showWinPopup(round, bets, totalWin, totalBet),

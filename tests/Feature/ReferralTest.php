@@ -39,10 +39,10 @@ class ReferralTest extends TestCase
     {
         $inviter = User::factory()->withBalance(50)->create(['referral_code' => 'ASHA1234']);
 
-        $this->post(route('register.store'), $this->validPayload(['referral_code' => ' asha1234 ']))
+        $this->registerWithOtp($this->validPayload(['referral_code' => ' asha1234 ']))
             ->assertRedirect(route('jhindi-mindi'));
 
-        $newPlayer = User::firstWhere('email', 'rahul@example.com');
+        $newPlayer = User::firstWhere('mobile', '9876543210');
         $this->assertTrue($newPlayer->referrer->is($inviter));
         $this->assertSame(20, $newPlayer->balance);
         $this->assertSame(50, $inviter->fresh()->balance);
@@ -58,9 +58,9 @@ class ReferralTest extends TestCase
 
     public function test_registering_without_an_invite_code_pays_no_invite_bonus(): void
     {
-        $this->post(route('register.store'), $this->validPayload())->assertRedirect(route('jhindi-mindi'));
+        $this->registerWithOtp($this->validPayload())->assertRedirect(route('jhindi-mindi'));
 
-        $this->assertNull(User::firstWhere('email', 'rahul@example.com')->referred_by);
+        $this->assertNull(User::firstWhere('mobile', '9876543210')->referred_by);
         $this->assertDatabaseCount('referral_rewards', 0);
     }
 
@@ -73,7 +73,8 @@ class ReferralTest extends TestCase
                 ->assertSessionHasErrors(['referral_code' => 'This invite code is not valid. Check it or leave it empty.']);
         }
 
-        $this->assertDatabaseMissing('users', ['email' => 'rahul@example.com']);
+        $this->assertDatabaseMissing('users', ['mobile' => '9876543210']);
+        $this->assertDatabaseCount('otp_verifications', 0);
         $this->assertDatabaseCount('wallet_transactions', 0);
         $this->assertDatabaseCount('referral_rewards', 0);
     }
@@ -247,7 +248,6 @@ class ReferralTest extends TestCase
             'name' => 'Rahul Kumar',
             'country_code' => '+91',
             'mobile' => '9876543210',
-            'email' => 'rahul@example.com',
             'password' => 'Secret@123',
             'password_confirmation' => 'Secret@123',
         ], $overrides);
