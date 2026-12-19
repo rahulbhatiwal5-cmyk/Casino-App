@@ -22,9 +22,10 @@ use Illuminate\Support\Collection;
  *
  * @property Collection<int, Symbol>|null $dice
  * @property Collection<int, Symbol>|null $admin_dice faces the admin picked; used instead of a random roll
+ * @property bool $house_mode_result whether house mode picked the dice (see HouseFavoredDice)
  * @property list<int>|null $bot_slot_targets how many bots bet in each config('game.bots.time_slots') slot
  */
-#[Fillable(['status', 'starts_at', 'betting_closes_at', 'rolls_at', 'result_at', 'ends_at', 'dice', 'admin_dice', 'admin_dice_set_by', 'bot_slot_targets', 'settled_at'])]
+#[Fillable(['status', 'starts_at', 'betting_closes_at', 'rolls_at', 'result_at', 'ends_at', 'dice', 'admin_dice', 'admin_dice_set_by', 'house_mode_result', 'bot_slot_targets', 'settled_at'])]
 class Round extends Model
 {
     /** @use HasFactory<RoundFactory> */
@@ -48,6 +49,7 @@ class Round extends Model
             'dice' => AsEnumCollection::of(Symbol::class),
             'admin_dice' => AsEnumCollection::of(Symbol::class),
             'bot_slot_targets' => 'array',
+            'house_mode_result' => 'boolean',
         ];
     }
 
@@ -97,11 +99,11 @@ class Round extends Model
     }
 
     /**
-     * Whether the rolled dice are the ones the admin picked.
+     * Whether the rolled dice are the ones the admin picked by hand or house mode picked.
      */
     public function hasResultSetByAdmin(): bool
     {
-        return $this->isSettled() && $this->admin_dice !== null;
+        return $this->isSettled() && ($this->admin_dice !== null || $this->house_mode_result);
     }
 
     /**

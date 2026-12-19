@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\WalletTransactionType;
 use App\Models\BotSetting;
 use App\Models\GameSetting;
 use App\Models\User;
+use App\Models\WalletTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -134,6 +136,42 @@ class AdminBotsTest extends TestCase
         $this->actingAs($admin)->post(route('admin.bots.credit-all'), ['amount' => 100]);
 
         $this->assertSame([600, 600, 600], User::query()->bots()->pluck('balance')->all());
+    }
+
+    public function test_bots_page_offers_adding_money_to_all_bots_and_counts_the_ones_that_cannot_bet(): void
+    {
+        BotSetting::current()->update(['min_bet_amount' => 100]);
+        User::factory()->bot()->count(2)->create(['balance' => 50]);
+        User::factory()->bot()->create(['balance' => 5000]);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.bots.index'))
+            ->assertOk()
+            ->assertSee('Add money to all bots')
+            ->assertSee('+₹10,000')
+            ->assertSee('2 of 3 bots have less than ₹100, the smallest bot bet');
+    }
+
+    public function test_adding_money_to_all_bots_says_how_many_were_credited_and_records_it_in_each_wallet(): void
+    {
+        User::factory()->bot()->count(2)->create(['balance' => 0]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.bots.credit-all'), ['amount' => 10000])
+            ->assertSessionHas('status', 'Added ₹10,000 to each of the 2 bots.');
+
+        $this->assertSame([10000, 10000], User::query()->bots()->pluck('balance')->all());
+        $this->assertSame(2, WalletTransaction::query()->where('type', WalletTransactionType::AdminCredit)->count());
+    }
+
+    public function test_adding_money_to_all_bots_needs_a_positive_amount(): void
+    {
+        $bot = User::factory()->bot()->create(['balance' => 0]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.bots.credit-all'), ['amount' => 0])
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(0, $bot->fresh()->balance);
     }
 
     public function test_admin_picks_a_round_timer_from_the_allowed_options(): void

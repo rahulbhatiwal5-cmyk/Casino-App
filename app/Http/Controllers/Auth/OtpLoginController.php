@@ -118,12 +118,12 @@ class OtpLoginController extends Controller
     }
 
     /**
-     * The player waiting for their login OTP, or null when none is (or they became a bot).
+     * The player waiting for their login OTP, or null when none is (or they became a bot or were blocked).
      */
     private function pendingPlayer(Request $request): ?User
     {
         $playerId = $request->session()->get(OtpPurpose::Login->sessionKey());
 
-        return $playerId === null ? null : User::query()->players()->find($playerId);
+        return $playerId === null ? null : User::query()->players()->active()->find($playerId);
     }
 }

@@ -79,6 +79,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether the admin blocked this real player, so they must not be signed in.
+     *
+     * Only an explicit false counts: a freshly created model has no is_active loaded yet (the column defaults to true).
+     */
+    public function isBlocked(): bool
+    {
+        return ! $this->is_bot && $this->is_active === false;
+    }
+
+    /**
      * The player whose invite link this account signed up with.
      *
      * @return BelongsTo<User, $this>

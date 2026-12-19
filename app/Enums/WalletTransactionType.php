@@ -8,6 +8,7 @@ enum WalletTransactionType: string
     case Bet = 'bet';
     case Win = 'win';
     case AdminCredit = 'admin_credit';
+    case AdminDebit = 'admin_debit';
     case Withdrawal = 'withdrawal';
     case WithdrawalRefund = 'withdrawal_refund';
     case ReferralBonus = 'referral_bonus';
@@ -23,6 +24,7 @@ enum WalletTransactionType: string
             self::Bet => 'Bet placed',
             self::Win => 'Winnings',
             self::AdminCredit => 'Admin credit',
+            self::AdminDebit => 'Admin deduction',
             self::Withdrawal => 'Withdrawal',
             self::WithdrawalRefund => 'Withdrawal refunded',
             self::ReferralBonus => 'Invite bonus',

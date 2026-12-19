@@ -7,6 +7,7 @@ use App\Game\RoundManager;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SetRoundResultRequest;
 use App\Models\Bet;
+use App\Models\GameSetting;
 use App\Models\Round;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -14,8 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Live view of the running round: what real players bet on each symbol, plus picking the dice by hand.
- * Rounds with dice picked here are shown to players as "result set by admin".
+ * Live view of the running round: what real players bet on each symbol, picking the dice by hand
+ * and house mode. Rounds decided either way are shown to players as "result set by admin".
  */
 class ControlController extends Controller
 {
@@ -69,7 +70,7 @@ class ControlController extends Controller
     }
 
     /**
-     * @return array{round: Round, playerBets: Collection<int, Bet>, symbolTotals: list<array{symbol: Symbol, players: int, playerAmount: int, botAmount: int}>}
+     * @return array{round: Round, playerBets: Collection<int, Bet>, symbolTotals: list<array{symbol: Symbol, players: int, playerAmount: int, botAmount: int}>, houseMode: bool}
      */
     private function liveData(Round $round): array
     {
@@ -98,6 +99,6 @@ class ControlController extends Controller
             ];
         }, Symbol::cases());
 
-        return ['round' => $round, 'playerBets' => $playerBets, 'symbolTotals' => $symbolTotals];
+        return ['round' => $round, 'playerBets' => $playerBets, 'symbolTotals' => $symbolTotals, 'houseMode' => GameSetting::current()->house_mode];
     }
 }

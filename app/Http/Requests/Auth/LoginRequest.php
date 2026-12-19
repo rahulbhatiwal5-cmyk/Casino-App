@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -73,6 +74,14 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        if (Auth::user()->isBlocked()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'mobile' => EnsureAccountIsActive::BLOCKED_MESSAGE,
+            ]);
+        }
     }
 
     /**

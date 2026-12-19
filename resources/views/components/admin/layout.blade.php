@@ -3,6 +3,7 @@
 @php
     $navigation = [
         'admin.dashboard' => 'Dashboard',
+        'admin.users.*' => 'Users',
         'admin.deposits.index' => 'Add Money Requests',
         'admin.withdrawals.index' => 'Withdrawals',
         'admin.reports.index' => 'Reports',
@@ -28,7 +29,7 @@
 
             <nav class="flex flex-wrap gap-1 text-sm">
                 @foreach ($navigation as $routeName => $label)
-                    <a href="{{ route($routeName) }}" @class([
+                    <a href="{{ route(str_replace('.*', '.index', $routeName)) }}" @class([
                         'rounded-md px-3 py-1.5',
                         'bg-amber-500/15 text-amber-300' => request()->routeIs($routeName),
                         'text-stone-400 hover:bg-stone-800 hover:text-stone-100' => ! request()->routeIs($routeName),

@@ -67,9 +67,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'min_withdrawal' => 200,
-
-    'max_withdrawal' => 50000,
+    /* The minimum and maximum withdrawal amounts are set by the admin on the Game Settings page. */
 
     /* Percent taken out of every withdrawal; the player receives the rest. */
     'withdrawal_tax_percent' => 5,

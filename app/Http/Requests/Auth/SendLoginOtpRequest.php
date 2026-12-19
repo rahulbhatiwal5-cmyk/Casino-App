@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class SendLoginOtpRequest extends FormRequest
 {
@@ -44,6 +46,22 @@ class SendLoginOtpRequest extends FormRequest
     }
 
     /**
+     * A blocked player gets no OTP.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isEmpty() && $this->player()->isBlocked()) {
+                    $validator->errors()->add('mobile', EnsureAccountIsActive::BLOCKED_MESSAGE);
+                }
+            },
+        ];
+    }
+
+    /**
      * Get custom messages for validator errors.
      *
      * @return array<string, string>
@@ -72,6 +90,6 @@ class SendLoginOtpRequest extends FormRequest
      */
     public function player(): User
     {
-        return User::query()->players()->where('mobile', $this->validated('mobile'))->firstOrFail();
+        return User::query()->players()->where('mobile', $this->input('mobile'))->firstOrFail();
     }
 }

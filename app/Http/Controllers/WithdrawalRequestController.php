@@ -7,6 +7,7 @@ use App\Enums\WithdrawalStatus;
 use App\Game\DemoQrStamper;
 use App\Game\RequestWithdrawal;
 use App\Http\Requests\StoreWithdrawalRequest;
+use App\Models\GameSetting;
 use App\Models\WithdrawalRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,8 @@ class WithdrawalRequestController extends Controller
             $withdrawMethod = WithdrawalMethod::tryFrom((string) $request->query('method'));
         }
 
+        $settings = GameSetting::current();
+
         return view('withdraw', [
             'player' => $player,
             'withdrawStep' => $withdrawStep,
@@ -65,8 +68,8 @@ class WithdrawalRequestController extends Controller
             'withdrawMethod' => $withdrawMethod,
             'withdrawalRequests' => $player->withdrawalRequests()->latest('id')->limit(self::RECENT_REQUESTS)->get(),
             'pendingWithdrawal' => $player->withdrawalRequests()->where('status', WithdrawalStatus::Pending)->latest('id')->first(),
-            'minWithdrawal' => config('game.min_withdrawal'),
-            'maxWithdrawal' => config('game.max_withdrawal'),
+            'minWithdrawal' => $settings->min_withdrawal,
+            'maxWithdrawal' => $settings->max_withdrawal,
             'taxPercent' => config('game.withdrawal_tax_percent'),
         ]);
     }

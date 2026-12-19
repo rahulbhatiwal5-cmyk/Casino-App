@@ -21,6 +21,11 @@ class BotController extends Controller
 
     private const MAX_CREDIT = 1000000;
 
+    /**
+     * One-tap amounts offered for topping up every bot.
+     */
+    private const QUICK_CREDIT_AMOUNTS = [1000, 5000, 10000];
+
     private const MAX_NAME_LENGTH = 50;
 
     /**
@@ -28,9 +33,17 @@ class BotController extends Controller
      */
     public function index(): View
     {
+        $settings = BotSetting::current();
+        $lowestBotBet = max($settings->min_bet_amount, config('game.min_bet'));
+
         return view('admin.bots', [
-            'settings' => BotSetting::current(),
+            'settings' => $settings,
             'activeBotCount' => User::query()->bots()->active()->count(),
+            'botCount' => User::query()->bots()->count(),
+            'lowestBotBet' => $lowestBotBet,
+            'botsBelowLowestBetCount' => User::query()->bots()->where('balance', '<', $lowestBotBet)->count(),
+            'quickCreditAmounts' => self::QUICK_CREDIT_AMOUNTS,
+            'maxCredit' => self::MAX_CREDIT,
             'bots' => User::query()
                 ->bots()
                 ->withCount('bets')
@@ -102,13 +115,18 @@ class BotController extends Controller
     {
         $validated = $request->validate(['amount' => ['required', 'integer', 'between:1,'.self::MAX_CREDIT]]);
 
-        DB::transaction(function () use ($wallet, $validated): void {
-            User::query()->bots()->lazyById()->each(
-                fn (User $bot) => $wallet->credit($bot, $validated['amount'], WalletTransactionType::AdminCredit, description: 'Admin top-up (all bots)'),
-            );
+        $creditedBotCount = DB::transaction(function () use ($wallet, $validated): int {
+            $creditedBotCount = 0;
+
+            User::query()->bots()->lazyById()->each(function (User $bot) use ($wallet, $validated, &$creditedBotCount): void {
+                $wallet->credit($bot, $validated['amount'], WalletTransactionType::AdminCredit, description: 'Admin top-up (all bots)');
+                $creditedBotCount++;
+            });
+
+            return $creditedBotCount;
         });
 
-        return back()->with('status', "Added ₹{$validated['amount']} to every bot.");
+        return back()->with('status', 'Added ₹'.number_format($validated['amount'])." to each of the {$creditedBotCount} bots.");
     }
 
     /**

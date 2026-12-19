@@ -97,6 +97,40 @@
         </x-admin.card>
 
         <div class="flex flex-col gap-6">
+            <x-admin.card title="Add money to all bots">
+                <div class="flex flex-col gap-3 text-sm">
+                    <p class="text-stone-400">The amount is added to every one of the {{ $botCount }} bots at once (demo coins).</p>
+
+                    @if ($botsBelowLowestBetCount > 0)
+                        <p class="rounded-md border border-amber-800 bg-amber-950/40 px-3 py-2 text-amber-200">
+                            {{ $botsBelowLowestBetCount }} of {{ $botCount }} bots have less than ₹{{ number_format($lowestBotBet) }}, the smallest bot bet, so they can't bet.
+                        </p>
+                    @endif
+
+                    <div class="grid grid-cols-3 gap-2">
+                        @foreach ($quickCreditAmounts as $quickCreditAmount)
+                            <form method="POST" action="{{ route('admin.bots.credit-all') }}">
+                                @csrf
+                                <input type="hidden" name="amount" value="{{ $quickCreditAmount }}">
+                                <button type="submit" class="w-full cursor-pointer rounded-md border border-amber-700 px-2 py-2 font-medium text-amber-300 hover:bg-amber-950">+₹{{ number_format($quickCreditAmount) }}</button>
+                            </form>
+                        @endforeach
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.bots.credit-all') }}" class="flex flex-col gap-2">
+                        @csrf
+                        <label for="credit_all_amount" class="text-stone-400">Or enter an amount for each bot (₹)</label>
+                        <div class="flex gap-2">
+                            <input id="credit_all_amount" type="number" name="amount" min="1" max="{{ $maxCredit }}" step="1" placeholder="e.g. 2500" required class="{{ $inputClass }}">
+                            <button type="submit" class="shrink-0 cursor-pointer rounded-md bg-amber-500 px-4 py-2 font-medium text-stone-950 hover:bg-amber-400">Add to all</button>
+                        </div>
+                        @error('amount')
+                            <p class="text-red-400">{{ $message }}</p>
+                        @enderror
+                    </form>
+                </div>
+            </x-admin.card>
+
             <x-admin.card title="All bots">
                 <div class="flex flex-col gap-3">
                     <div class="flex gap-2">
@@ -112,11 +146,6 @@
                         </form>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.bots.credit-all') }}" class="flex gap-2">
-                        @csrf
-                        <input type="number" name="amount" min="1" placeholder="₹ to every bot" required class="{{ $inputClass }}">
-                        <button type="submit" class="cursor-pointer rounded-md bg-stone-700 px-3 py-2 text-sm hover:bg-stone-600">Add</button>
-                    </form>
                 </div>
             </x-admin.card>
 

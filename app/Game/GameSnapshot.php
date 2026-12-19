@@ -119,7 +119,7 @@ class GameSnapshot
             ->where('result_at', '<=', now())
             ->latest('id')
             ->limit(self::HISTORY_SIZE)
-            ->get(['id', 'status', 'dice', 'admin_dice'])
+            ->get(['id', 'status', 'dice', 'admin_dice', 'house_mode_result'])
             ->map(fn (Round $round): array => [
                 'round_id' => $round->id,
                 'dice' => $round->dice->map(fn (Symbol $face): string => $face->value)->values()->all(),

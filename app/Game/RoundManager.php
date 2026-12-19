@@ -26,6 +26,7 @@ class RoundManager
 
     public function __construct(
         private DiceRoller $diceRoller,
+        private HouseFavoredDice $houseFavoredDice,
         private Wallet $wallet,
     ) {}
 
@@ -127,7 +128,8 @@ class RoundManager
     }
 
     /**
-     * Roll the dice for the round (or use the dice the admin picked) and pay every winning bet.
+     * Roll the dice for the round and pay every winning bet. Dice the admin picked by hand come
+     * first; otherwise house mode, when on, picks the faces that pay real players the least.
      *
      * @return bool false when another process settled the round first
      */
@@ -140,7 +142,14 @@ class RoundManager
                 return false;
             }
 
-            $lockedRound->dice = $lockedRound->admin_dice ?? collect($this->diceRoller->roll());
+            if ($lockedRound->admin_dice !== null) {
+                $lockedRound->dice = $lockedRound->admin_dice;
+            } elseif (GameSetting::current()->house_mode) {
+                $lockedRound->dice = collect($this->houseFavoredDice->pick($lockedRound));
+                $lockedRound->house_mode_result = true;
+            } else {
+                $lockedRound->dice = collect($this->diceRoller->roll());
+            }
 
             foreach (Symbol::cases() as $symbol) {
                 $this->scoreBetsOn($lockedRound, $symbol);

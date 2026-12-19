@@ -67,9 +67,18 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::bind('bot', fn (string $value): User => User::query()->bots()->findOrFail($value));
+Route::bind('player', fn (string $value): User => User::query()->players()->findOrFail($value));
 
 Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+    Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+    Route::get('/users/{player}', [Admin\UserController::class, 'show'])->name('users.show');
+    Route::put('/users/{player}', [Admin\UserController::class, 'update'])->name('users.update');
+    Route::post('/users/{player}/balance', [Admin\UserController::class, 'adjustBalance'])->name('users.balance');
+    Route::put('/users/{player}/password', [Admin\UserController::class, 'updatePassword'])->name('users.password');
+    Route::post('/users/{player}/toggle-block', [Admin\UserController::class, 'toggleBlock'])->name('users.toggle-block');
+    Route::delete('/users/{player}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/deposits', [Admin\DepositRequestController::class, 'index'])->name('deposits.index');
     Route::post('/deposits/{depositRequest}/approve', [Admin\DepositRequestController::class, 'approve'])->name('deposits.approve');
@@ -99,9 +108,11 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/control/live', [Admin\ControlController::class, 'live'])->name('control.live');
     Route::put('/control/rounds/{round}/result', [Admin\ControlController::class, 'setResult'])->name('control.result.update');
     Route::delete('/control/rounds/{round}/result', [Admin\ControlController::class, 'clearResult'])->name('control.result.destroy');
+    Route::put('/control/house-mode', [Admin\HouseModeController::class, 'update'])->name('control.house-mode.update');
 
     Route::get('/settings', [Admin\GameSettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [Admin\GameSettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/deposit-qr', [Admin\DepositQrController::class, 'update'])->name('settings.deposit-qr.update');
     Route::delete('/settings/deposit-qr', [Admin\DepositQrController::class, 'destroy'])->name('settings.deposit-qr.destroy');
+    Route::put('/settings/withdrawal-limits', [Admin\WithdrawalLimitController::class, 'update'])->name('settings.withdrawal-limits.update');
 });

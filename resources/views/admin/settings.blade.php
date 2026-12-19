@@ -27,6 +27,34 @@
         </form>
     </x-admin.card>
 
+    <x-admin.card title="Withdrawal limits" class="max-w-2xl">
+        <form method="POST" action="{{ route('admin.settings.withdrawal-limits.update') }}" class="flex flex-col gap-5">
+            @csrf
+            @method('PUT')
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach (['min_withdrawal' => 'Minimum withdrawal (₹)', 'max_withdrawal' => 'Maximum withdrawal (₹)'] as $limitField => $limitLabel)
+                    <div class="flex flex-col gap-1.5">
+                        <label for="{{ $limitField }}" class="text-sm text-stone-400">{{ $limitLabel }}</label>
+                        <input id="{{ $limitField }}" type="number" name="{{ $limitField }}" value="{{ old($limitField, $settings->{$limitField}) }}" min="1" max="{{ $highestWithdrawalLimit }}" step="1" required inputmode="numeric"
+                            class="rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-stone-50 focus:border-amber-500 focus:outline-none" @error($limitField) aria-invalid="true" @enderror>
+                        @error($limitField)
+                            <p class="text-sm text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endforeach
+            </div>
+
+            <p class="text-xs text-stone-500">
+                Players can ask to withdraw any amount between these two limits in one request. New limits apply right away; withdrawals already waiting for review are not changed.
+            </p>
+
+            <div>
+                <button type="submit" class="cursor-pointer rounded-md bg-amber-500 px-4 py-2 font-medium text-stone-950 hover:bg-amber-400">Save limits</button>
+            </div>
+        </form>
+    </x-admin.card>
+
     <x-admin.card title="Deposit QR code (demo)" class="max-w-2xl">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
             <div class="flex shrink-0 flex-col items-center gap-2">

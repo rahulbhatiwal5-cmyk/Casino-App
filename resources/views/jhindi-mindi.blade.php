@@ -1567,7 +1567,7 @@
                 <p class="demo-banner" role="note">
                     {{-- <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
                     Bot players are simulated and are included in the player counts, totals and name lists.
-                    The admin can set a round's dice by hand; those results are marked "Set by admin". --}}
+                    The admin can set a round's dice by hand or turn on house mode; those results are marked "Set by admin". --}}
                 </p>
             </section>
         </div>

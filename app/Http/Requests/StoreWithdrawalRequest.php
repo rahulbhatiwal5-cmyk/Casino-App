@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\WithdrawalMethod;
+use App\Models\GameSetting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -48,14 +49,16 @@ class StoreWithdrawalRequest extends FormRequest
     }
 
     /**
-     * Rules for the amount and method, shared with the withdraw page's "Next" step so both check the same things.
+     * Rules for the amount (within the admin's withdrawal limits) and method, shared with the withdraw page's "Next" step so both check the same things.
      *
      * @return array<string, array<mixed>>
      */
     public static function stepOneRules(): array
     {
+        $settings = GameSetting::current();
+
         return [
-            'amount' => ['required', 'integer', 'between:'.config('game.min_withdrawal').','.config('game.max_withdrawal')],
+            'amount' => ['required', 'integer', 'between:'.$settings->min_withdrawal.','.$settings->max_withdrawal],
             'method' => ['required', Rule::enum(WithdrawalMethod::class)],
         ];
     }
