@@ -41,7 +41,9 @@ class DepositRequestController extends Controller
     {
         $review->approve($depositRequest, $request->user());
 
-        return back()->with('status', "Approved ₹{$depositRequest->amount} for {$depositRequest->user->name}.");
+        $bonusNote = $depositRequest->bonus_amount > 0 ? " + ₹{$depositRequest->bonus_amount} coupon bonus" : '';
+
+        return back()->with('status', "Approved ₹{$depositRequest->amount}{$bonusNote} for {$depositRequest->user->name}.");
     }
 
     public function reject(Request $request, DepositRequest $depositRequest, ReviewDepositRequest $review): RedirectResponse

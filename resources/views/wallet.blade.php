@@ -22,7 +22,7 @@
     $itemNouns = ['all' => 'transaction', 'deposits' => 'request', 'withdrawals' => 'request', 'bets' => 'bet'];
 @endphp
 
-<x-auth.layout title="Wallet" heading="Wallet" subtitle="Your demo coins and every transaction" :with-bottom-nav="true">
+<x-auth.layout title="Wallet" heading="Wallet" subtitle="Your money and every transaction" :with-bottom-nav="true">
     <x-slot:styles>
         <style>
             .wallet-banner { margin-bottom: 14px; padding: 8px 10px; border-radius: 10px; border: 1px dashed #ffb347; background: rgba(0, 0, 0, .4); color: #ffd9a0; font-size: 12.5px; text-align: center; line-height: 1.4; }
@@ -102,9 +102,9 @@
         </style>
     </x-slot:styles>
 
-    <p class="wallet-banner" role="note">
+    {{-- <p class="wallet-banner" role="note">
         <b>Educational demo.</b> No real money: every amount here is a demo coin. Nothing is ever paid in or out.
-    </p>
+    </p> --}}
 
     @if (session('status') && ! session('depositSubmitted'))
         <p class="wallet-status" role="status">{{ session('status') }}</p>
@@ -113,7 +113,7 @@
     <section class="balance-hero" aria-labelledby="balanceLabel">
         <div class="balance-top">
             <span class="balance-label" id="balanceLabel">Total balance</span>
-            <span class="balance-chip">Demo coins</span>
+            {{-- <span class="balance-chip">Demo coins</span> --}}
         </div>
         <p class="balance-amount"><small>₹</small>{{ number_format($player->balance) }}</p>
         <p class="balance-owner">{{ $player->name }}</p>
@@ -167,6 +167,7 @@
                             <span>{{ $selectedHistory === 'deposits' ? 'UTR '.$moneyRequest->utr : 'To '.$moneyRequest->payoutTarget() }}</span>
                             <span class="meta">
                                 {{ $moneyRequest->created_at->format('d M, h:i A') }}
+                                @if ($selectedHistory === 'deposits' && $moneyRequest->bonus_amount > 0) · +₹{{ number_format($moneyRequest->bonus_amount) }} bonus ({{ $moneyRequest->coupon_code }}) @endif
                                 @if ($moneyRequest->admin_note) · {{ $moneyRequest->admin_note }} @endif
                             </span>
                         </span>
@@ -227,6 +228,9 @@
         <x-wallet-dialog id="depositSuccess" title="Request Sent!" :amount="'₹'.number_format(session('depositSubmitted.amount'))" note="The coins will be added to your wallet as soon as the admin checks your UTR. Demo coins only." success open-on-load>
             <li><span>Account</span><b>{{ $player->name }}</b></li>
             <li><span>UTR</span><b>{{ session('depositSubmitted.utr') }}</b></li>
+            @if (session('depositSubmitted.bonus_amount') > 0)
+                <li><span>Coupon {{ session('depositSubmitted.coupon_code') }}</span><b class="receive">+₹{{ number_format(session('depositSubmitted.bonus_amount')) }} bonus</b></li>
+            @endif
             <li><span>Status</span><b class="pending">Waiting for approval</b></li>
 
             <x-slot:actions>

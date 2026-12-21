@@ -5,6 +5,7 @@ namespace App\Enums;
 enum WalletTransactionType: string
 {
     case Deposit = 'deposit';
+    case DepositBonus = 'deposit_bonus';
     case Bet = 'bet';
     case Win = 'win';
     case AdminCredit = 'admin_credit';
@@ -21,6 +22,7 @@ enum WalletTransactionType: string
     {
         return match ($this) {
             self::Deposit => 'Money added',
+            self::DepositBonus => 'Coupon bonus',
             self::Bet => 'Bet placed',
             self::Win => 'Winnings',
             self::AdminCredit => 'Admin credit',

@@ -5,6 +5,7 @@
         'admin.dashboard' => 'Dashboard',
         'admin.users.*' => 'Users',
         'admin.deposits.index' => 'Add Money Requests',
+        'admin.coupons.index' => 'Coupons',
         'admin.withdrawals.index' => 'Withdrawals',
         'admin.reports.index' => 'Reports',
         'admin.bots.index' => 'Bots',

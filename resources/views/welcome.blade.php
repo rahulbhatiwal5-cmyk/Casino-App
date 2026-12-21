@@ -377,9 +377,9 @@
             <p class="account">New here? <a href="{{ route('register') }}">Register</a> · Already playing? <a href="{{ route('login') }}">Login</a></p>
         @endguest
 
-        <p class="demo-note" role="note">
+        {{-- <p class="demo-note" role="note">
             <b>Educational demo project.</b> No real money is involved: withdrawals are simulated and never pay out. Bot players are simulated.
-        </p>
+        </p> --}}
     </main>
 
 </body>

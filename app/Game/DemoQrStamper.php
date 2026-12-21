@@ -11,9 +11,10 @@ use RuntimeException;
 /**
  * Turns an uploaded QR image into an unscannable demo picture before anything is saved.
  *
- * The image is shrunk to a 10×10 mosaic (a QR code needs at least 21×21 modules, so no
- * scanner can read it any more) and stamped "DEMO · DO NOT PAY". Only this processed copy
- * is stored; the original upload is never written to disk.
+ * The image stays sharp, but white borders are trimmed so the picture fills the square, and a
+ * thick red "DEMO" band is drawn across the middle 40% of it. That wipes out more of a QR code
+ * than its error correction (30% at most) can repair, so no scanner can read it. Only this
+ * processed copy is stored; the original upload is never written to disk.
  */
 class DemoQrStamper
 {
@@ -23,7 +24,10 @@ class DemoQrStamper
 
     public const SIZE = 240;
 
-    private const MOSAIC_CELLS = 10;
+    /** Top and bottom edge of the red band: the middle 40% of the picture. */
+    public const BAND_TOP = 72;
+
+    public const BAND_BOTTOM = 168;
 
     /**
      * Process the upload and store it on the public disk, in $directory.
@@ -40,7 +44,7 @@ class DemoQrStamper
             throw new RuntimeException('The uploaded file is not a readable image.');
         }
 
-        $demoImage = $this->stamp($this->mosaic($this->fitOnWhiteSquare($original)));
+        $demoImage = $this->stamp($this->fitOnWhiteSquare($this->trimWhiteBorders($original)));
 
         ob_start();
         imagepng($demoImage);
@@ -70,21 +74,20 @@ class DemoQrStamper
     }
 
     /**
-     * Average the image down to a few big blocks, which wipes out the QR data for good.
+     * Cut away plain white margins, so a QR with lots of empty space around it still fills
+     * the square and sits under the band.
      */
-    private function mosaic(GdImage $square): GdImage
+    private function trimWhiteBorders(GdImage $original): GdImage
     {
-        $tiny = imagecreatetruecolor(self::MOSAIC_CELLS, self::MOSAIC_CELLS);
-        imagecopyresampled($tiny, $square, 0, 0, 0, 0, self::MOSAIC_CELLS, self::MOSAIC_CELLS, self::SIZE, self::SIZE);
+        imagepalettetotruecolor($original);
 
-        $blocky = imagecreatetruecolor(self::SIZE, self::SIZE);
-        imagecopyresized($blocky, $tiny, 0, 0, 0, 0, self::SIZE, self::SIZE, self::MOSAIC_CELLS, self::MOSAIC_CELLS);
+        $trimmed = imagecropauto($original, IMG_CROP_THRESHOLD, 0.1, 0xFFFFFF);
 
-        return $blocky;
+        return $trimmed instanceof GdImage ? $trimmed : $original;
     }
 
     /**
-     * Draw a red frame and a red "DEMO / DO NOT PAY" band across the middle.
+     * Draw a red frame and a red "DEMO" band across the middle.
      */
     private function stamp(GdImage $image): GdImage
     {
@@ -92,10 +95,9 @@ class DemoQrStamper
 
         imagesetthickness($image, 8);
         imagerectangle($image, 4, 4, self::SIZE - 5, self::SIZE - 5, $red);
-        imagefilledrectangle($image, 0, 68, self::SIZE, 172, $red);
+        imagefilledrectangle($image, 0, self::BAND_TOP, self::SIZE, self::BAND_BOTTOM, $red);
 
-        $this->drawScaledText($image, 'DEMO', 4, 74);
-        $this->drawScaledText($image, 'DO NOT PAY', 2, 138);
+        $this->drawScaledText($image, 'DEMO', 4, 90);
 
         return $image;
     }

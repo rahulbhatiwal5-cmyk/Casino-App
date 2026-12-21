@@ -68,7 +68,7 @@
 
             <div class="flex flex-1 flex-col gap-4">
                 <p class="rounded-lg border border-amber-700/60 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-                    Demo only: the image is turned into a blocky mosaic and stamped <b>DEMO · DO NOT PAY</b> before it is saved.
+                    Demo only: a red <b>DEMO</b> band is drawn across the middle of the image before it is saved, so the QR can't be scanned.
                     The original is never stored, so nobody can scan it to pay.
                 </p>
 
