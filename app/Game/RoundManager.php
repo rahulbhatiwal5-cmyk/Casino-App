@@ -5,8 +5,10 @@ namespace App\Game;
 use App\Enums\RoundStatus;
 use App\Enums\Symbol;
 use App\Enums\WalletTransactionType;
+use App\Game\Modes\ResultPicker;
 use App\Models\Bet;
 use App\Models\GameSetting;
+use App\Models\PresetResult;
 use App\Models\Round;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -25,8 +27,7 @@ class RoundManager
     private const OPEN_ROUND_LOCK = 'game:open-round';
 
     public function __construct(
-        private DiceRoller $diceRoller,
-        private HouseFavoredDice $houseFavoredDice,
+        private ResultPicker $resultPicker,
         private Wallet $wallet,
     ) {}
 
@@ -44,7 +45,7 @@ class RoundManager
 
     /**
      * The round running at $now. When the last round is over the next one opens, using the
-     * admin's current timer setting.
+     * admin's current timer setting and the first preset result waiting in the queue.
      */
     public function current(?CarbonInterface $now = null): Round
     {
@@ -62,9 +63,35 @@ class RoundManager
                 return $latestRound;
             }
 
-            $startsAt = $this->nextStart($latestRound, $now);
+            return $this->openRound($this->nextStart($latestRound, $now));
+        });
+    }
 
-            return Round::query()->firstOrCreate(['starts_at' => $startsAt], $this->timeline($startsAt));
+    /**
+     * Create the round starting at $startsAt. A preset result pinned to the new round's number, or
+     * else the first one waiting in the queue, becomes its admin dice, exactly as if the admin had
+     * set them by hand on the Control page. A pinned preset leaves the queue untouched.
+     */
+    private function openRound(CarbonInterface $startsAt): Round
+    {
+        return DB::transaction(function () use ($startsAt): Round {
+            $existingRound = Round::query()->where('starts_at', $startsAt)->first();
+
+            if ($existingRound !== null) {
+                return $existingRound;
+            }
+
+            $round = Round::query()->create(['starts_at' => $startsAt, ...$this->timeline($startsAt)]);
+
+            $presetResult = PresetResult::query()->whereNull('used_at')->where('round_number', $round->id)->lockForUpdate()->first()
+                ?? PresetResult::query()->waiting()->lockForUpdate()->first();
+
+            if ($presetResult !== null) {
+                $round->forceFill(['admin_dice' => $presetResult->dice, 'admin_dice_set_by' => $presetResult->created_by])->save();
+                $presetResult->update(['round_id' => $round->id, 'used_at' => now()]);
+            }
+
+            return $round;
         });
     }
 
@@ -106,7 +133,7 @@ class RoundManager
     /**
      * Total seconds of a round with the current timer setting.
      */
-    private function roundLength(): int
+    public function roundLength(): int
     {
         $timing = config('game.timing');
 
@@ -129,7 +156,7 @@ class RoundManager
 
     /**
      * Roll the dice for the round and pay every winning bet. Dice the admin picked by hand come
-     * first; otherwise house mode, when on, picks the faces that pay real players the least.
+     * first; otherwise the result modes the admin switched on decide (see ResultPicker).
      *
      * @return bool false when another process settled the round first
      */
@@ -144,11 +171,10 @@ class RoundManager
 
             if ($lockedRound->admin_dice !== null) {
                 $lockedRound->dice = $lockedRound->admin_dice;
-            } elseif (GameSetting::current()->house_mode) {
-                $lockedRound->dice = collect($this->houseFavoredDice->pick($lockedRound));
-                $lockedRound->house_mode_result = true;
             } else {
-                $lockedRound->dice = collect($this->diceRoller->roll());
+                $result = $this->resultPicker->pick($lockedRound);
+                $lockedRound->dice = collect($result['dice']);
+                $lockedRound->result_modes = $result['modes'] === [] ? null : collect($result['modes']);
             }
 
             foreach (Symbol::cases() as $symbol) {

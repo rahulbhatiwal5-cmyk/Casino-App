@@ -58,7 +58,7 @@ class AdminControlTest extends TestCase
             ->assertSee('No real player has bet this round yet.');
     }
 
-    public function test_the_round_lands_on_the_dice_the_admin_set_and_players_are_told(): void
+    public function test_the_round_lands_on_the_dice_the_admin_set_without_marking_the_round_for_players(): void
     {
         $player = User::factory()->withBalance(1000)->create();
         app(PlaceBet::class)->handle($player, $this->round, Symbol::Flag, 100);
@@ -69,18 +69,19 @@ class AdminControlTest extends TestCase
 
         $this->getJson(route('game.state'))
             ->assertJsonPath('round.dice', null)
-            ->assertJsonPath('round.result_set_by_admin', false);
+            ->assertJsonMissingPath('round.result_set_by_admin');
 
         $this->travel(58)->seconds();
         $this->getJson(route('game.state'))
             ->assertJsonPath('round.dice', ['flag', 'flag', 'eent'])
-            ->assertJsonPath('round.result_set_by_admin', true);
+            ->assertJsonMissingPath('round.result_set_by_admin');
 
         $this->assertSame(1000 - 100 + 300, $player->fresh()->balance);
         $this->assertSame($this->admin->id, $this->round->fresh()->admin_dice_set_by);
 
         $this->travel(2)->seconds();
-        $this->getJson(route('game.state'))->assertJsonPath('history.0', ['round_id' => $this->round->id, 'dice' => ['flag', 'flag', 'eent'], 'set_by_admin' => true]);
+        $this->getJson(route('game.state'))->assertJsonPath('history.0', ['round_id' => $this->round->id, 'dice' => ['flag', 'flag', 'eent']]);
+        $this->assertTrue($this->round->fresh()->hasResultSetByAdmin());
     }
 
     public function test_admin_can_clear_the_picked_dice_so_the_round_rolls_randomly(): void

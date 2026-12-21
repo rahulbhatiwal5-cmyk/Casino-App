@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ResultMode;
 use App\Enums\RoundStatus;
 use App\Enums\Symbol;
 use Carbon\CarbonInterface;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
 /**
@@ -22,10 +24,10 @@ use Illuminate\Support\Collection;
  *
  * @property Collection<int, Symbol>|null $dice
  * @property Collection<int, Symbol>|null $admin_dice faces the admin picked; used instead of a random roll
- * @property bool $house_mode_result whether house mode picked the dice (see HouseFavoredDice)
+ * @property Collection<int, ResultMode>|null $result_modes the admin's result modes that shaped the dice (see ResultPicker)
  * @property list<int>|null $bot_slot_targets how many bots bet in each config('game.bots.time_slots') slot
  */
-#[Fillable(['status', 'starts_at', 'betting_closes_at', 'rolls_at', 'result_at', 'ends_at', 'dice', 'admin_dice', 'admin_dice_set_by', 'house_mode_result', 'bot_slot_targets', 'settled_at'])]
+#[Fillable(['status', 'starts_at', 'betting_closes_at', 'rolls_at', 'result_at', 'ends_at', 'dice', 'admin_dice', 'admin_dice_set_by', 'result_modes', 'bot_slot_targets', 'settled_at'])]
 class Round extends Model
 {
     /** @use HasFactory<RoundFactory> */
@@ -49,7 +51,7 @@ class Round extends Model
             'dice' => AsEnumCollection::of(Symbol::class),
             'admin_dice' => AsEnumCollection::of(Symbol::class),
             'bot_slot_targets' => 'array',
-            'house_mode_result' => 'boolean',
+            'result_modes' => AsEnumCollection::of(ResultMode::class),
         ];
     }
 
@@ -59,6 +61,16 @@ class Round extends Model
     public function bets(): HasMany
     {
         return $this->hasMany(Bet::class);
+    }
+
+    /**
+     * The preset result this round took its dice from, when it came from the preset queue.
+     *
+     * @return HasOne<PresetResult, $this>
+     */
+    public function presetResult(): HasOne
+    {
+        return $this->hasOne(PresetResult::class);
     }
 
     /**
@@ -99,11 +111,20 @@ class Round extends Model
     }
 
     /**
-     * Whether the rolled dice are the ones the admin picked by hand or house mode picked.
+     * Whether the rolled dice are the ones the admin picked by hand or a result mode shaped. Admin pages only:
+     * players are not told per round.
      */
     public function hasResultSetByAdmin(): bool
     {
-        return $this->isSettled() && ($this->admin_dice !== null || $this->house_mode_result);
+        return $this->isSettled() && ($this->admin_dice !== null || $this->hasResultShapedByModes());
+    }
+
+    /**
+     * Whether one of the admin's result modes (house mode, new player win, ...) shaped the dice.
+     */
+    public function hasResultShapedByModes(): bool
+    {
+        return $this->result_modes !== null && $this->result_modes->isNotEmpty();
     }
 
     /**

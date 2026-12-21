@@ -1416,7 +1416,6 @@
         .history-list .suit { font-size: 21px; text-shadow: none; }
         .history-list .suit-black { color: #111; }
         .history-list .icon-svg { width: 22px; height: 22px; }
-        .history-list .admin-tag { padding: 2px 6px; border-radius: 6px; background: #ff9f1a; color: #3a1600; font-size: 9.5px; font-weight: 800; }
         .history-list .empty { justify-content: center; color: #c9a35a; }
         .sheet-actions.is-single { grid-template-columns: 1fr; margin-top: 16px; }
         .sheet-actions.is-single .sheet-cancel { padding: 10px 0; }
@@ -1565,9 +1564,9 @@
                 <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p>
 
                 <p class="demo-banner" role="note">
-                    {{-- <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
+                    <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
                     Bot players are simulated and are included in the player counts, totals and name lists.
-                    The admin can set a round's dice by hand or turn on house mode; those results are marked "Set by admin". --}}
+                    Results are not guaranteed to be random: the admin can decide the dice of any round.
                 </p>
             </section>
         </div>
@@ -1643,7 +1642,7 @@
             <ul class="win-bets" id="winBets"></ul>
             <p class="win-overall" id="winOverall"></p>
             <button type="button" class="win-ok" id="winOk">COLLECT</button>
-            <p class="win-note"><span id="winAdminNote" hidden>Result set by admin · </span>Demo coins</p>
+            <p class="win-note">Demo coins</p>
             @foreach (range(0, 17) as $sparkIndex)
                 <span class="win-spark" style="--spark-color: {{ ['#ffe14d', '#7dff8a', '#ff5a5f', '#5ab0ff', '#fff3a6', '#ff9f43'][$sparkIndex % 6] }}; --spark-angle: {{ $sparkIndex * 20 }}deg"></span>
             @endforeach
@@ -1848,7 +1847,6 @@
                 winAmount: document.getElementById('winAmount'),
                 winBet: document.getElementById('winBet'),
                 winDice: document.getElementById('winDice'),
-                winAdminNote: document.getElementById('winAdminNote'),
                 winOk: document.getElementById('winOk'),
             };
 
@@ -1953,9 +1951,8 @@
                 }
 
                 el.historyList.innerHTML = history
-                    .map(({ round_id: roundId, dice, set_by_admin: setByAdmin }, index) => `<li>
+                    .map(({ round_id: roundId, dice }, index) => `<li>
                         <span class="round">Round #${Number(roundId)}<small>${dice.map((face) => SYMBOLS[face].label).join(' · ')}</small></span>
-                        ${setByAdmin ? '<span class="admin-tag" title="Result set by admin">ADMIN</span>' : ''}
                         <span class="faces">${dice.map((face) => `<span class="face">${SYMBOLS[face].icon}</span>`).join('')}</span>
                     </li>`)
                     .join('');
@@ -2211,8 +2208,6 @@
                 el.winDice.innerHTML = round.dice
                     .map((face, index) => `<span class="face${mySymbols.has(face) ? ' is-yours' : ''}" style="--i: ${index}">${SYMBOLS[face].icon}</span>`)
                     .join('');
-                el.winAdminNote.hidden = !round.result_set_by_admin;
-
                 /* Going from hidden to shown restarts the entry animation and sparks for every win. */
                 el.winPop.hidden = false;
                 el.winOk.focus();
@@ -2236,8 +2231,7 @@
                     state.balance = state.snapshot.player.balance;
                 }
 
-                const names = round.dice.map((face) => SYMBOLS[face].label).join(' · ')
-                    + (round.result_set_by_admin ? ' · Set by admin' : '');
+                const names = round.dice.map((face) => SYMBOLS[face].label).join(' · ');
                 const bets = state.snapshot.round.id === round.id ? myBets() : [];
                 const totalBet = bets.reduce((sum, bet) => sum + bet.amount, 0);
                 const totalWin = bets.reduce((sum, bet) => sum + (bet.payout ?? 0), 0);

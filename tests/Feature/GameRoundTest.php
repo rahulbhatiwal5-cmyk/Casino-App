@@ -257,6 +257,6 @@ class GameRoundTest extends TestCase
         $history = $this->getJson(route('game.state'))->json('history');
 
         $this->assertCount(5, $history);
-        $this->assertSame(['round_id' => $latestShownRound->id, 'dice' => ['flag', 'flag', 'flag'], 'set_by_admin' => false], $history[0]);
+        $this->assertSame(['round_id' => $latestShownRound->id, 'dice' => ['flag', 'flag', 'flag']], $history[0]);
     }
 }

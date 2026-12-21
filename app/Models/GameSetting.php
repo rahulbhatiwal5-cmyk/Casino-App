@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Admin-controlled game options. The table holds a single row; use GameSetting::current().
  */
-#[Fillable(['countdown_seconds', 'deposit_qr_path', 'min_withdrawal', 'max_withdrawal', 'house_mode'])]
+#[Fillable(['countdown_seconds', 'deposit_qr_path', 'min_withdrawal', 'max_withdrawal'])]
 class GameSetting extends Model
 {
     /**
@@ -23,7 +23,6 @@ class GameSetting extends Model
             'countdown_seconds' => 'integer',
             'min_withdrawal' => 'integer',
             'max_withdrawal' => 'integer',
-            'house_mode' => 'boolean',
         ];
     }
 
