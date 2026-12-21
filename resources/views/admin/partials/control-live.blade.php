@@ -22,14 +22,17 @@
         @if ($round->admin_dice)
             <p class="mt-3 rounded-md border border-amber-800 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
                 Result set by {{ $round->adminDiceSetter?->name ?? 'an admin' }}: {{ $round->admin_dice->map->label()->implode(' · ') }}
+                @if ($round->presetResult)
+                    <span class="text-amber-300/70">(from the preset queue)</span>
+                @endif
             </p>
-        @elseif ($round->house_mode_result)
+        @elseif ($round->hasResultShapedByModes())
             <p class="mt-3 rounded-md border border-amber-800 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-                Result picked by house mode: {{ $round->dice->map->label()->implode(' · ') }}
+                Result picked by {{ $round->result_modes->map->label()->implode(' → ') }}: {{ $round->dice->map->label()->implode(' · ') }}
             </p>
-        @elseif ($houseMode && ! $round->isSettled())
+        @elseif ($activeModes->isNotEmpty() && ! $round->isSettled())
             <p class="mt-3 rounded-md border border-amber-800 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-                House mode is on: the dice will land where real players win the least.
+                Modes on: {{ $activeModes->map(fn ($gameMode) => $gameMode->mode->label())->implode(' → ') }}.
             </p>
         @endif
 

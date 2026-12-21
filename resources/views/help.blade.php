@@ -34,7 +34,7 @@
             'title' => 'About this app',
             'items' => [
                 ['question' => 'Is this real money?', 'answer' => 'No. This is an educational demo project. All amounts are demo coins: there is no real money to win, add or withdraw.'],
-                ['question' => 'Who are the other players?', 'answer' => 'Some players are simulated bots. They are included in the live player counts, totals and name lists. The admin can also set a round\'s dice by hand, or turn on house mode, which picks the dice that pay real players the least; those results are marked "Set by admin".'],
+                ['question' => 'Who are the other players?', 'answer' => 'Some players are simulated bots. They are included in the live player counts, totals and name lists. Results are not guaranteed to be random: the admin can decide the dice of any round, for example by hand, with presets saved in advance, or with modes such as house mode (the dice that pay real players the least) or new player win (new players win their first rounds).'],
             ],
         ],
     ];

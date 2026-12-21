@@ -7,7 +7,7 @@ use App\Game\RoundManager;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SetRoundResultRequest;
 use App\Models\Bet;
-use App\Models\GameSetting;
+use App\Models\GameMode;
 use App\Models\Round;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -16,7 +16,8 @@ use Illuminate\View\View;
 
 /**
  * Live view of the running round: what real players bet on each symbol, picking the dice by hand
- * and house mode. Rounds decided either way are shown to players as "result set by admin".
+ * and the result modes (see GameModeController). Players are not told which rounds the admin decided;
+ * the game page and Help page say in general that the admin can decide results.
  */
 class ControlController extends Controller
 {
@@ -70,11 +71,11 @@ class ControlController extends Controller
     }
 
     /**
-     * @return array{round: Round, playerBets: Collection<int, Bet>, symbolTotals: list<array{symbol: Symbol, players: int, playerAmount: int, botAmount: int}>, houseMode: bool}
+     * @return array{round: Round, playerBets: Collection<int, Bet>, symbolTotals: list<array{symbol: Symbol, players: int, playerAmount: int, botAmount: int}>, activeModes: Collection<int, GameMode>}
      */
     private function liveData(Round $round): array
     {
-        $round->loadMissing('adminDiceSetter:id,name');
+        $round->loadMissing(['adminDiceSetter:id,name', 'presetResult:id,round_id']);
 
         $playerBets = $round->bets()
             ->whereRelation('user', 'is_bot', false)
@@ -99,6 +100,6 @@ class ControlController extends Controller
             ];
         }, Symbol::cases());
 
-        return ['round' => $round, 'playerBets' => $playerBets, 'symbolTotals' => $symbolTotals, 'houseMode' => GameSetting::current()->house_mode];
+        return ['round' => $round, 'playerBets' => $playerBets, 'symbolTotals' => $symbolTotals, 'activeModes' => GameMode::enabledInPriorityOrder()];
     }
 }

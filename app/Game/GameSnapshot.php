@@ -32,7 +32,7 @@ class GameSnapshot
     /**
      * The cached snapshot, rebuilt from MySQL only when it has expired.
      *
-     * @return array{round: array{id: int, starts_at: int, betting_closes_at: int, result_at: int, ends_at: int, dice: list<string>|null, result_set_by_admin: bool}, totals: array<string, array{players: int, amount: int}>, live_players: int, history: list<array{round_id: int, dice: list<string>, set_by_admin: bool}>}
+     * @return array{round: array{id: int, starts_at: int, betting_closes_at: int, result_at: int, ends_at: int, dice: list<string>|null}, totals: array<string, array{players: int, amount: int}>, live_players: int, history: list<array{round_id: int, dice: list<string>}>}
      */
     public function current(): array
     {
@@ -42,7 +42,7 @@ class GameSnapshot
     /**
      * Rebuild the snapshot from MySQL and store it in the cache.
      *
-     * @return array{round: array{id: int, starts_at: int, betting_closes_at: int, result_at: int, ends_at: int, dice: list<string>|null, result_set_by_admin: bool}, totals: array<string, array{players: int, amount: int}>, live_players: int, history: list<array{round_id: int, dice: list<string>, set_by_admin: bool}>}
+     * @return array{round: array{id: int, starts_at: int, betting_closes_at: int, result_at: int, ends_at: int, dice: list<string>|null}, totals: array<string, array{players: int, amount: int}>, live_players: int, history: list<array{round_id: int, dice: list<string>}>}
      */
     public function refresh(): array
     {
@@ -72,7 +72,7 @@ class GameSnapshot
     }
 
     /**
-     * @return array{id: int, starts_at: int, betting_closes_at: int, result_at: int, ends_at: int, dice: list<string>|null, result_set_by_admin: bool}
+     * @return array{id: int, starts_at: int, betting_closes_at: int, result_at: int, ends_at: int, dice: list<string>|null}
      */
     private function presentRound(Round $round): array
     {
@@ -83,7 +83,6 @@ class GameSnapshot
             'result_at' => $round->result_at->getTimestampMs(),
             'ends_at' => $round->ends_at->getTimestampMs(),
             'dice' => $round->dice?->map(fn (Symbol $face): string => $face->value)->values()->all(),
-            'result_set_by_admin' => $round->hasResultSetByAdmin(),
         ];
     }
 
@@ -110,7 +109,7 @@ class GameSnapshot
     }
 
     /**
-     * @return list<array{round_id: int, dice: list<string>, set_by_admin: bool}>
+     * @return list<array{round_id: int, dice: list<string>}>
      */
     private function recentResults(): array
     {
@@ -119,11 +118,10 @@ class GameSnapshot
             ->where('result_at', '<=', now())
             ->latest('id')
             ->limit(self::HISTORY_SIZE)
-            ->get(['id', 'status', 'dice', 'admin_dice', 'house_mode_result'])
+            ->get(['id', 'status', 'dice'])
             ->map(fn (Round $round): array => [
                 'round_id' => $round->id,
                 'dice' => $round->dice->map(fn (Symbol $face): string => $face->value)->values()->all(),
-                'set_by_admin' => $round->hasResultSetByAdmin(),
             ])
             ->all();
     }

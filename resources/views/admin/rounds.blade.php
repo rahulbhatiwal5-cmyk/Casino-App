@@ -23,8 +23,8 @@
                                     {{ $round->dice->map(fn ($face) => $face->label())->implode(' · ') }}
                                     @if ($round->admin_dice)
                                         <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-300">Set by admin</span>
-                                    @elseif ($round->house_mode_result)
-                                        <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-300">House mode</span>
+                                    @elseif ($round->hasResultShapedByModes())
+                                        <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-300">{{ $round->result_modes->map->label()->implode(' → ') }}</span>
                                     @endif
                                 @else
                                     <span class="text-amber-300">Running</span>

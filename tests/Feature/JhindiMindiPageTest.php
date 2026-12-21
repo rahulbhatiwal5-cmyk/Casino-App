@@ -69,6 +69,9 @@ class JhindiMindiPageTest extends TestCase
 
         $response->assertSee('Educational demo project.');
         $response->assertSee('Bot players are simulated and are included in the player counts, totals and name lists.');
+        $response->assertSee('Results are not guaranteed to be random: the admin can decide the dice of any round.');
+        $response->assertDontSee('Set by admin');
+        $response->assertDontSee('set_by_admin');
     }
 
     public function test_win_popup_shows_the_amount_won_on_top_and_each_bet_below_only_when_a_bet_won(): void

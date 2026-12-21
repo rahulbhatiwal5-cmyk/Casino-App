@@ -108,7 +108,17 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/control/live', [Admin\ControlController::class, 'live'])->name('control.live');
     Route::put('/control/rounds/{round}/result', [Admin\ControlController::class, 'setResult'])->name('control.result.update');
     Route::delete('/control/rounds/{round}/result', [Admin\ControlController::class, 'clearResult'])->name('control.result.destroy');
-    Route::put('/control/house-mode', [Admin\HouseModeController::class, 'update'])->name('control.house-mode.update');
+
+    Route::get('/presets', [Admin\PresetResultController::class, 'index'])->name('presets.index');
+    Route::post('/presets', [Admin\PresetResultController::class, 'store'])->name('presets.store');
+    Route::post('/presets/bulk', [Admin\PresetResultController::class, 'bulkStore'])->name('presets.bulk-store');
+    Route::post('/presets/schedule', [Admin\PresetResultController::class, 'schedule'])->name('presets.schedule');
+    Route::delete('/presets', [Admin\PresetResultController::class, 'clear'])->name('presets.clear');
+    Route::post('/presets/{presetResult}/move', [Admin\PresetResultController::class, 'move'])->name('presets.move');
+    Route::delete('/presets/{presetResult}', [Admin\PresetResultController::class, 'destroy'])->name('presets.destroy');
+
+    Route::get('/modes', [Admin\GameModeController::class, 'index'])->name('modes.index');
+    Route::put('/modes', [Admin\GameModeController::class, 'update'])->name('modes.update');
 
     Route::get('/settings', [Admin\GameSettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [Admin\GameSettingController::class, 'update'])->name('settings.update');

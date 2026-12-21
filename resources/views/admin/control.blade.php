@@ -10,34 +10,20 @@
         </div>
 
         <div class="flex flex-col gap-6">
-            <x-admin.card title="House mode">
+            <x-admin.card title="Result modes">
                 <div class="flex flex-col gap-3 text-sm">
-                    <p>
-                        Status:
-                        @if ($houseMode)
-                            <span class="font-semibold text-emerald-300">On</span>
-                        @else
-                            <span class="font-semibold text-stone-400">Off</span>
-                        @endif
-                    </p>
+                    @if ($activeModes->isEmpty())
+                        <p class="text-stone-400">All modes are off: rounds roll randomly.</p>
+                    @else
+                        <ol class="flex flex-col gap-1">
+                            @foreach ($activeModes as $index => $gameMode)
+                                <li><span class="text-stone-500">{{ $index + 1 }}.</span> <span class="font-semibold text-emerald-300">{{ $gameMode->mode->label() }}</span></li>
+                            @endforeach
+                        </ol>
+                    @endif
 
-                    <p class="text-stone-400">
-                        While it is on, every round lands where real players win the least: symbols no real player bet on first,
-                        then the ones with the smallest real bets. Bots' bets don't count. Dice you set by hand still win over house mode.
-                    </p>
-
-                    <form method="POST" action="{{ route('admin.control.house-mode.update') }}">
-                        @csrf
-                        @method('PUT')
-                        <input type="hidden" name="house_mode" value="{{ $houseMode ? 0 : 1 }}">
-                        <button type="submit" @class([
-                            'w-full cursor-pointer rounded-md px-4 py-2 font-medium',
-                            'bg-amber-500 text-stone-950 hover:bg-amber-400' => ! $houseMode,
-                            'border border-stone-700 hover:bg-stone-800' => $houseMode,
-                        ])>{{ $houseMode ? 'Turn house mode off' : 'Turn house mode on' }}</button>
-                    </form>
-
-                    <p class="text-xs text-stone-500">Players see these rounds as "Set by admin", like dice picked by hand.</p>
+                    <a href="{{ route('admin.modes.index') }}" class="rounded-md border border-stone-700 px-4 py-2 text-center hover:bg-stone-800">Manage modes</a>
+                    <p class="text-xs text-stone-500">Dice you set by hand below always win over every mode.</p>
                 </div>
             </x-admin.card>
 
@@ -77,8 +63,8 @@
                 @endif
 
                 <p class="mt-4 text-xs text-stone-500">
-                    Players see "Result set by admin" on this round's result and in the history, so the game stays honest about it.
-                    Without a pick the dice roll randomly, or by house mode when it is on.
+                    Players are not told which rounds you set; the game page and Help page say that the admin can decide results.
+                    Without a pick the dice roll randomly, or by the result modes that are on.
                 </p>
             </x-admin.card>
         </div>

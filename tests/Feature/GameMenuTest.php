@@ -69,6 +69,7 @@ class GameMenuTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['How to play', 'Wallet: add money &amp; withdraw', 'Invite &amp; earn', 'About this app'], false)
             ->assertSee('there is no real money to win, add or withdraw')
+            ->assertSee('Results are not guaranteed to be random: the admin can decide the dice of any round')
             ->assertSee('href="'.route('report.create').'"', false);
     }
 }

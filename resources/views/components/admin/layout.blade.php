@@ -9,6 +9,8 @@
         'admin.reports.index' => 'Reports',
         'admin.bots.index' => 'Bots',
         'admin.control.show' => 'Control',
+        'admin.modes.index' => 'Modes',
+        'admin.presets.index' => 'Presets',
         'admin.rounds.index' => 'Rounds',
         'admin.visits.index' => 'Visit reports',
         'admin.settings.edit' => 'Game Settings',
