@@ -106,13 +106,18 @@
             height: 100%;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
             padding: 12px 14px calc(var(--bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 6px);
             background:
                 radial-gradient(ellipse 70% 45% at 50% 35%, #7a1a14 0%, transparent 70%),
                 radial-gradient(ellipse at 50% 100%, #2a0405 0%, transparent 60%),
                 linear-gradient(180deg, #4a0a0b 0%, #2b0506 60%, #1a0203 100%);
         }
+
+        .stage::-webkit-scrollbar { display: none; }
 
         @media (min-width: 520px) {
             .stage { box-shadow: 0 0 60px rgba(245, 200, 66, .15); }
@@ -171,7 +176,7 @@
         .pillar.left { left: 12px; }
         .pillar.right { right: 12px; }
 
-        .content { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        .content { position: relative; z-index: 2; flex: 1 0 auto; display: flex; flex-direction: column; }
 
         /* Top bar */
         .topbar {
@@ -443,9 +448,10 @@
 
         .title {
             font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: 40px;
+            font-size: min(var(--title-size, 40px), calc((100vw - 150px) / 5.5));
             line-height: 1;
             letter-spacing: 1px;
+            white-space: nowrap;
             background: linear-gradient(180deg, var(--gold-1) 10%, var(--gold-2) 50%, #c9860f 90%);
             -webkit-background-clip: text;
             background-clip: text;
@@ -516,15 +522,21 @@
 
         .tile {
             --tile-glow: rgba(245, 200, 66, .22);
-            --tile-icon: clamp(30px, 5.6vh, 46px);
+            --tile-h: clamp(72px, 12.5vh, 108px);
+            --tile-pot-h: 22px;
+            --tile-label-h: 16px;
+            --tile-gap: 3px;
+            --tile-pad-b: 7px;
+            --tile-icon: clamp(16px, calc(var(--tile-h) - var(--tile-pot-h) - var(--tile-label-h) - 2 * var(--tile-gap) - var(--tile-pad-b) - 4px), 46px);
             position: relative;
-            height: clamp(72px, 12.5vh, 108px);
+            min-width: 0;
+            height: var(--tile-h);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: flex-end;
-            gap: 3px;
-            padding: 26px 4px 8px;
+            gap: var(--tile-gap);
+            padding: calc(var(--tile-pot-h) + var(--tile-gap)) 4px var(--tile-pad-b);
             overflow: hidden;
             border-radius: 14px;
             cursor: pointer;
@@ -586,7 +598,13 @@
         }
         .tile .icon .suit { font-size: var(--tile-icon); }
         .tile .icon-svg { width: var(--tile-icon); height: var(--tile-icon); }
-        .tile .tile-label { line-height: 1.1; }
+        .tile .tile-label {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: var(--tile-label-h);
+        }
 
         /* Total staked on the symbol this round, by everyone. */
         .tile .pot {
@@ -594,7 +612,12 @@
             top: 0;
             left: 0;
             right: 0;
-            padding: 3px 4px 2px;
+            height: var(--tile-pot-h);
+            padding: 0 4px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            line-height: calc(var(--tile-pot-h) - 1px);
             background: linear-gradient(180deg, #fff0a0, #f5c842 45%, #c4860f);
             border-bottom: 1px solid #fff3a6;
             color: #3a0608;
@@ -611,7 +634,7 @@
         /* What the signed-in player has on this symbol. */
         .tile .bet-badge {
             position: absolute;
-            top: 25px;
+            top: calc(var(--tile-pot-h) + 2px);
             right: 4px;
             padding: 1px 6px;
             border-radius: 999px;
@@ -1173,6 +1196,9 @@
             background:
                 radial-gradient(ellipse 80% 50% at 50% 0%, #7a1a14 0%, transparent 70%),
                 linear-gradient(180deg, #4a0a0b 0%, #2b0506 60%, #1a0203 100%);
+            max-height: 100dvh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             box-shadow: 0 -12px 40px rgba(0, 0, 0, .6), inset 0 0 0 3px #3a0608, inset 0 0 0 4px rgba(245, 200, 66, .3);
             animation: sheet-up .3s cubic-bezier(.2, .9, .3, 1.08);
         }
@@ -1420,28 +1446,65 @@
         .sheet-actions.is-single { grid-template-columns: 1fr; margin-top: 16px; }
         .sheet-actions.is-single .sheet-cancel { padding: 10px 0; }
 
+        /* Medium-height phones (and taller phones with the browser bars showing): slightly shorter tiles. */
+        @media (max-height: 820px) {
+            .tile { --tile-h: clamp(68px, 11.5vh, 100px); }
+            .dice-area.has-3d-dice { min-height: 104px; margin-bottom: 36px; }
+        }
+
         /* Shorter screens: drop the crown and shrink the title so the whole game still fits. */
         @media (max-height: 760px) {
             .header .crown { display: none; }
-            .title { font-size: 30px; }
+            .title { --title-size: 30px; }
             .laurel { width: 24px; height: 34px; }
             .demo-banner { font-size: 9.5px; }
             .header .timer { margin-top: 2px; }
             .board { gap: 8px; }
-            .tile { height: clamp(64px, 11.5vh, 100px); }
+            .tile { --tile-h: clamp(64px, 11vh, 92px); --tile-pot-h: 20px; --tile-pad-b: 5px; font-size: 13px; }
+            .tile .pot { font-size: 12px; }
             .dice-area.has-3d-dice { min-height: 92px; margin-bottom: 34px; }
         }
 
-        @media (max-height: 640px) {
+        @media (max-height: 680px) {
             .stage { padding-top: 8px; }
-            .title { font-size: 24px; }
+            .topbar { margin-top: 2px; }
+            .title { --title-size: 24px; }
             .laurel { display: none; }
-            .tile { --tile-icon: 24px; height: 64px; padding: 19px 4px 4px; gap: 1px; font-size: 12px; }
-            .tile .pot { font-size: 11px; padding: 2px 4px 1px; }
-            .tile .bet-badge { top: 19px; }
+            .timer { font-size: 13px; padding: 2px 4px 2px 10px; }
+            .live-button { width: 46px; height: 46px; }
+            .live-button .live-count { font-size: 15px; }
+            .tile { --tile-h: 62px; --tile-pot-h: 17px; --tile-label-h: 14px; --tile-gap: 1px; --tile-pad-b: 3px; font-size: 12px; }
+            .tile .pot { font-size: 11px; }
+            .round-badge { margin-top: 4px; font-size: 10.5px; }
             .dice-area.has-3d-dice { min-height: 80px; margin-bottom: 30px; }
             .place-bet { font-size: 19px; padding: 5px 0; }
-            .message { margin-top: 4px; }
+            .message { margin-top: 4px; min-height: 18px; font-size: 12px; }
+            .demo-banner { font-size: 9px; line-height: 1.25; padding: 3px 6px; }
+        }
+
+        /* Short and narrow (small phones, folded foldables): the disclaimer wraps to more lines, so give it room. */
+        @media (max-height: 680px) and (max-width: 340px) {
+            .dice-area.has-3d-dice { min-height: 64px; margin-bottom: 24px; }
+            .round-badge { margin-top: 3px; }
+            .place-bet { font-size: 17px; padding: 4px 0; }
+            .message { margin-top: 3px; min-height: 16px; }
+            .demo-banner { margin-top: 2px; }
+        }
+
+        @media (max-height: 560px) {
+            .valance { height: 10px; background-size: 40px 10px; }
+            .header .timer { margin-top: 0; }
+            .board { gap: 6px; margin-top: 6px; }
+            .tile { --tile-h: 58px; }
+            .round-badge { margin-top: 3px; }
+            .dice-area.has-3d-dice { min-height: 68px; margin-bottom: 24px; }
+            .place-bet { font-size: 17px; padding: 4px 0; }
+            .message { margin-top: 3px; min-height: 16px; }
+            .demo-banner { margin-top: 2px; }
+            .sheet-label { margin: 10px 2px 6px; }
+            .bet-sheet { padding: 16px 14px 14px; }
+            .chips { margin-top: 10px; }
+            .sheet-error { margin-top: 8px; }
         }
 
         @media (max-width: 400px) {
@@ -1455,6 +1518,68 @@
             .chips { gap: 8px; }
             .chip { width: 64px; height: 40px; font-size: 13px; }
             .sheet-symbols { grid-template-columns: repeat(3, 1fr); }
+            .demo-banner { margin: 4px 6px 0; }
+        }
+
+        /* Narrow phones: compact top bar, tiles and chips so nothing overflows sideways. */
+        @media (max-width: 360px) {
+            .stage { padding-left: 10px; padding-right: 10px; }
+            .curtain { width: 56px; }
+            .pillar { width: 22px; }
+            .pillar.left { left: 8px; }
+            .pillar.right { right: 8px; }
+            .topbar { gap: 6px; }
+            .topbar-player { gap: 5px; }
+            .player-chip { padding-right: 9px; gap: 5px; }
+            .player-avatar { width: 26px; height: 26px; font-size: 14px; }
+            .player-name { max-width: 64px; font-size: 13.5px; }
+            .balance { padding: 3px 7px 3px 5px; font-size: 11.5px; }
+            .balance svg { width: 14px; height: 14px; }
+            .topbar-actions { gap: 5px; }
+            .wagering-strip { padding: 2px 6px; }
+            .wagering-strip b { font-size: 11.5px; }
+            .topbar-link { padding: 4px 9px; }
+            .menu-button { width: 30px; height: 30px; }
+            .board { margin: 8px 20px 0; gap: 7px; }
+            .tile { font-size: 12.5px; letter-spacing: 0; }
+            .tile .pot { font-size: 11.5px; }
+            .tile .bet-badge { font-size: 9px; padding: 1px 4px; }
+            .history-button { right: 20px; }
+            .place-bet { width: calc(100% - 40px); font-size: 19px; }
+            .chips { gap: 6px; }
+            .chip { width: 56px; height: 36px; font-size: 12px; }
+            .chip::after { inset: 6px 8px; }
+            .bet-sheet { padding-left: 12px; padding-right: 12px; }
+            .sheet-title { font-size: 24px; }
+            .amount-input-wrap { font-size: 22px; }
+            .symbol-stat .value { font-size: 20px; }
+            .history-list li { gap: 6px; padding: 7px 8px; }
+            .history-list .face { width: 28px; height: 28px; }
+            .history-list .suit { font-size: 18px; }
+            .history-list .icon-svg { width: 19px; height: 19px; }
+            .win-ribbon { margin: 0 -18px; }
+            .win-title { font-size: 30px; }
+            .win-amount { font-size: 44px; }
+            .win-card { padding-left: 14px; padding-right: 14px; }
+        }
+
+        /* Very narrow phones (folded foldables, 320px and below): the player chip keeps only its avatar. */
+        @media (max-width: 320px) {
+            .player-text { display: none; }
+            .player-chip { padding-right: 3px; }
+            .live-button { width: 44px; height: 44px; }
+            .live-button .live-label { font-size: 7.5px; }
+            .live-button .live-count { font-size: 14px; }
+            .timer { gap: 5px; font-size: 12.5px; padding-left: 8px; }
+            .timer .time { min-width: 54px; padding: 1px 6px; }
+            .board { margin: 8px 16px 0; gap: 6px; }
+            .tile { font-size: 11.5px; border-radius: 12px; }
+            .history-button { right: 16px; font-size: 11px; }
+            .chip { width: 50px; height: 34px; font-size: 11.5px; }
+            .sheet-actions { grid-template-columns: 1fr 1.6fr; }
+            .place-bet.sheet-confirm { font-size: 17px; }
+            .win-dice { gap: 6px; }
+            .win-dice .face { width: 36px; height: 36px; }
         }
     </style>
 </head>
