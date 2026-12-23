@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Admin-controlled game options. The table holds a single row; use GameSetting::current().
  */
-#[Fillable(['countdown_seconds', 'deposit_qr_path', 'min_withdrawal', 'max_withdrawal'])]
+#[Fillable(['countdown_seconds', 'deposit_qr_path', 'min_withdrawal', 'max_withdrawal', 'welcome_bonus', 'wagering_percent'])]
 class GameSetting extends Model
 {
     /**
@@ -23,6 +23,8 @@ class GameSetting extends Model
             'countdown_seconds' => 'integer',
             'min_withdrawal' => 'integer',
             'max_withdrawal' => 'integer',
+            'welcome_bonus' => 'integer',
+            'wagering_percent' => 'integer',
         ];
     }
 
@@ -32,6 +34,14 @@ class GameSetting extends Model
     public static function current(): self
     {
         return self::query()->oldest('id')->firstOrCreate()->refresh();
+    }
+
+    /**
+     * How much a player must bet before withdrawing after this many coins are added, rounded up to a whole rupee.
+     */
+    public function wageringFor(int $creditedAmount): int
+    {
+        return (int) ceil($creditedAmount * $this->wagering_percent / 100);
     }
 
     /**

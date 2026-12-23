@@ -74,31 +74,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Wagering
-    |--------------------------------------------------------------------------
-    |
-    | When a deposit is approved, this percent of it is added to the player's
-    | wagering. Every bet lowers the wagering by its stake, and the player
-    | can't withdraw until it reaches 0 (₹100 added = ₹50 to bet first).
-    |
-    */
-
-    'wagering_percent' => 50,
-
-    /*
-    |--------------------------------------------------------------------------
-    | Welcome Bonus (demo coins)
-    |--------------------------------------------------------------------------
-    |
-    | Every new player gets these coins in their wallet the moment they
-    | register. Set it to 0 to turn the bonus off.
-    |
-    */
-
-    'welcome_bonus' => 20,
-
-    /*
-    |--------------------------------------------------------------------------
     | Invite Bonuses (demo coins)
     |--------------------------------------------------------------------------
     |

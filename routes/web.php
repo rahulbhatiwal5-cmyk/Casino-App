@@ -132,4 +132,6 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::post('/settings/deposit-qr', [Admin\DepositQrController::class, 'update'])->name('settings.deposit-qr.update');
     Route::delete('/settings/deposit-qr', [Admin\DepositQrController::class, 'destroy'])->name('settings.deposit-qr.destroy');
     Route::put('/settings/withdrawal-limits', [Admin\WithdrawalLimitController::class, 'update'])->name('settings.withdrawal-limits.update');
+    Route::put('/settings/welcome-bonus', [Admin\WelcomeBonusController::class, 'update'])->name('settings.welcome-bonus.update');
+    Route::put('/settings/wagering', [Admin\WageringPercentController::class, 'update'])->name('settings.wagering.update');
 });

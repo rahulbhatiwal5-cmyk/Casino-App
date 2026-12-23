@@ -5,6 +5,7 @@ namespace App\Game;
 use App\Enums\DepositStatus;
 use App\Enums\WalletTransactionType;
 use App\Models\DepositRequest;
+use App\Models\GameSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -52,11 +53,11 @@ class ReviewDepositRequest
     }
 
     /**
-     * The player must bet "wagering_percent" of the deposit and its coupon bonus before they can withdraw.
+     * The player must bet the admin's wagering percent of the deposit and its coupon bonus before they can withdraw.
      */
     private function addWagering(DepositRequest $approvedRequest): void
     {
-        $wageringAmount = (int) ceil($approvedRequest->totalCredit() * config('game.wagering_percent') / 100);
+        $wageringAmount = GameSetting::current()->wageringFor($approvedRequest->totalCredit());
 
         if ($wageringAmount > 0) {
             User::query()->whereKey($approvedRequest->user_id)->increment('wagering_remaining', $wageringAmount);

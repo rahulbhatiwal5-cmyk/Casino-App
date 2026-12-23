@@ -78,6 +78,8 @@
             .coupon-hint { margin: 0 4px; font-size: 12.5px; line-height: 1.4; color: #7dff8a; }
             .coupon-hint.is-warning { color: #ffd36b; }
             .coupon-hint:empty { display: none; }
+            .wagering-note { margin: 0 4px; font-size: 12.5px; line-height: 1.4; text-align: center; color: var(--text-soft); }
+            .wagering-note b { color: #ffd36b; font-variant-numeric: tabular-nums; }
             .coupon-offers .field-error { margin: 0 4px; }
 
             /* 1 second "generating QR" loader between the two steps */
@@ -96,6 +98,7 @@
             .deposit-summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-soft); }
             .deposit-summary b { font-size: 24px; line-height: 1.15; color: var(--gold-2); font-variant-numeric: tabular-nums; }
             .deposit-summary .bonus { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #7dff8a; }
+            .deposit-summary .wagering { display: block; margin-top: 2px; font-size: 12.5px; color: #ffd36b; }
             .deposit-summary a { flex-shrink: 0; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(245, 200, 66, .6); color: var(--gold-2); font-size: 12.5px; font-weight: 600; text-decoration: none; }
             .qr-section { display: grid; justify-items: center; gap: 10px; margin-bottom: 18px; padding: 16px 14px; border-radius: 18px; border: 1px solid rgba(245, 200, 66, .35); background: rgba(0, 0, 0, .3); animation: qr-reveal .45s cubic-bezier(.2, 1.2, .4, 1); }
             .qr-section h3 { font-size: 16px; color: var(--cream); }
@@ -198,6 +201,12 @@
                 </section>
             @endif
 
+            @if ($wageringPercent > 0)
+                <p class="wagering-note" data-wagering-percent="{{ $wageringPercent }}">
+                    Wagering {{ $wageringPercent }}%: bet <b data-wagering-amount>{{ $wageringPercent }}% of money added</b> to unlock withdraw.
+                </p>
+            @endif
+
             <button type="submit" class="btn-gold" data-deposit-next>
                 <span>Next</span>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 H19 M13 6 L19 12 L13 18"/></svg>
@@ -215,6 +224,9 @@
                 <b>₹{{ number_format($depositAmount) }}</b>
                 @if ($chosenCoupon)
                     <span class="bonus">+₹{{ number_format($chosenCoupon->bonus_amount) }} bonus ({{ $chosenCoupon->code }}) · You get ₹{{ number_format($depositAmount + $chosenCoupon->bonus_amount) }}</span>
+                @endif
+                @if ($wageringAmount > 0)
+                    <span class="wagering">Bet ₹{{ number_format($wageringAmount) }} ({{ $wageringPercent }}%) to unlock withdraw</span>
                 @endif
             </span>
             <a href="{{ route('wallet.deposits.create', array_filter(['amount' => $depositAmount, 'coupon' => $chosenCoupon?->code])) }}">Change</a>
@@ -351,6 +363,24 @@
                     }
                 };
 
+                /* The bet needed before withdrawing, counted on the amount plus the coupon bonus it qualifies for. */
+                const wageringNote = amountForm.querySelector('[data-wagering-percent]');
+
+                const showWagering = () => {
+                    if (! wageringNote) {
+                        return;
+                    }
+
+                    const percent = Number(wageringNote.dataset.wageringPercent);
+                    const amount = Math.max(0, Number(amountInput.value) || 0);
+                    const chosenCard = chosenCouponCard();
+                    const bonus = chosenCard && amount >= Number(chosenCard.dataset.couponMin) ? Number(chosenCard.dataset.couponBonus) : 0;
+
+                    wageringNote.querySelector('[data-wagering-amount]').textContent = amount > 0
+                        ? rupees(Math.ceil((amount + bonus) * percent / 100))
+                        : percent + '% of money added';
+                };
+
                 couponCards.forEach((card) => {
                     card.addEventListener('click', () => {
                         if (couponInput.value === card.dataset.couponCode) {
@@ -365,11 +395,20 @@
                         }
 
                         showCoupons();
+                        showWagering();
                     });
                 });
 
-                amountInput.addEventListener('input', showCoupons);
+                amountInput.addEventListener('input', () => {
+                    showCoupons();
+                    showWagering();
+                });
+                quickAmountButtons.forEach((button) => button.addEventListener('click', () => {
+                    showCoupons();
+                    showWagering();
+                }));
                 showCoupons();
+                showWagering();
 
                 /* Show the loader for a second, then open the QR step. */
                 amountForm.addEventListener('submit', (event) => {

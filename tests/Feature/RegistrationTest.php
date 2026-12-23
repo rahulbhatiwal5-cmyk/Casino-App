@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\WalletTransactionType;
+use App\Models\GameSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -79,7 +80,7 @@ class RegistrationTest extends TestCase
 
     public function test_welcome_bonus_can_be_turned_off(): void
     {
-        config(['game.welcome_bonus' => 0]);
+        GameSetting::current()->update(['welcome_bonus' => 0]);
 
         $this->get(route('register'))->assertDontSee('class="bonus-strip"', false);
         $this->registerWithOtp($this->validPayload())->assertRedirect(route('jhindi-mindi'));

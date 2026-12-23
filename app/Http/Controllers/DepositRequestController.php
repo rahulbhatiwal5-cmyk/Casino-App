@@ -54,6 +54,8 @@ class DepositRequestController extends Controller
             $depositAmount = (int) $request->query('amount');
         }
 
+        $settings = GameSetting::current();
+
         return view('add-money', [
             'player' => $request->user(),
             'depositStep' => $depositStep,
@@ -62,7 +64,9 @@ class DepositRequestController extends Controller
             'chosenCoupon' => $chosenCoupon,
             'chosenCouponCode' => $chosenCouponCode,
             'quickDepositAmounts' => self::QUICK_DEPOSIT_AMOUNTS,
-            'depositQrUrl' => GameSetting::current()->depositQrUrl(),
+            'depositQrUrl' => $settings->depositQrUrl(),
+            'wageringPercent' => $settings->wagering_percent,
+            'wageringAmount' => $settings->wageringFor((int) $depositAmount + (int) $chosenCoupon?->bonus_amount),
             'minDeposit' => config('game.min_deposit'),
             'maxDeposit' => config('game.max_deposit'),
         ]);

@@ -440,23 +440,45 @@
         .live-button .live-count { font-size: 17px; font-weight: 800; line-height: 1.05; color: var(--gold-1); font-variant-numeric: tabular-nums; }
 
         @keyframes live-blink { to { opacity: .25; } }
-        .header .crown { width: 34px; height: 28px; margin: 0 auto -4px; display: block; }
+        .header .crown { width: 30px; height: 24px; margin: 0 auto; display: block; }
 
-        .title-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .laurel { width: 34px; height: 46px; }
-        .laurel.right { transform: scaleX(-1); }
-
+        /* Site name: a gold "jhindimindi.com" with a slow shine passing over it and a fine line fading out on each side. */
         .title {
-            font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: min(var(--title-size, 40px), calc((100vw - 150px) / 5.5));
-            line-height: 1;
-            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 2px;
+            font-size: min(var(--title-size, 28px), calc((100vw - 130px) / 8.5));
+            line-height: 1.15;
             white-space: nowrap;
-            background: linear-gradient(180deg, var(--gold-1) 10%, var(--gold-2) 50%, #c9860f 90%);
+        }
+        .title::before, .title::after {
+            content: '';
+            flex-shrink: 0;
+            width: var(--title-line, 34px);
+            height: 2px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-2) 70%, var(--gold-1));
+            box-shadow: 0 0 6px rgba(245, 200, 66, .45);
+        }
+        .title::after { transform: scaleX(-1); }
+        .title-text { filter: drop-shadow(0 2px 0 #5a2a00) drop-shadow(0 0 10px rgba(245, 200, 66, .35)); }
+        .title-name, .title-tld {
+            background: linear-gradient(100deg, var(--gold-2) 0%, var(--gold-2) 38%, #fffbe0 50%, var(--gold-2) 62%, var(--gold-2) 100%);
+            background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            filter: drop-shadow(0 2px 0 #5a2a00) drop-shadow(0 0 8px rgba(245, 200, 66, .35));
+            animation: title-shine 5s linear infinite;
+        }
+        .title-name { font-family: 'Poppins', sans-serif; font-weight: 800; letter-spacing: .01em; }
+        .title-tld { font-family: 'Poppins', sans-serif; font-size: .78em; font-weight: 600; opacity: .85; }
+
+        @keyframes title-shine { to { background-position: -200% 0; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .title-name, .title-tld { animation: none; }
         }
 
         .timer {
@@ -1455,8 +1477,7 @@
         /* Shorter screens: drop the crown and shrink the title so the whole game still fits. */
         @media (max-height: 760px) {
             .header .crown { display: none; }
-            .title { --title-size: 30px; }
-            .laurel { width: 24px; height: 34px; }
+            .title { --title-size: 25px; --title-line: 26px; }
             .demo-banner { font-size: 9.5px; }
             .header .timer { margin-top: 2px; }
             .board { gap: 8px; }
@@ -1468,8 +1489,7 @@
         @media (max-height: 680px) {
             .stage { padding-top: 8px; }
             .topbar { margin-top: 2px; }
-            .title { --title-size: 24px; }
-            .laurel { display: none; }
+            .title { --title-size: 22px; --title-line: 18px; }
             .timer { font-size: 13px; padding: 2px 4px 2px 10px; }
             .live-button { width: 46px; height: 46px; }
             .live-button .live-count { font-size: 15px; }
@@ -1635,21 +1655,7 @@
                     <span class="live-count" id="liveCount">0</span>
                 </button>
                 <span class="crown">{!! $crownSvg !!}</span>
-                <div class="title-row">
-                    <svg class="laurel left" viewBox="0 0 34 46" aria-hidden="true">
-                        <path d="M26 44 C10 36 6 20 14 4" stroke="#d99a10" stroke-width="2" fill="none"/>
-                        @foreach ([[14, 8, -30], [10, 16, -20], [8, 24, -5], [10, 32, 15], [16, 39, 35]] as [$leafX, $leafY, $leafAngle])
-                            <ellipse cx="{{ $leafX }}" cy="{{ $leafY }}" rx="6" ry="3" fill="#f5c842" transform="rotate({{ $leafAngle }} {{ $leafX }} {{ $leafY }})"/>
-                        @endforeach
-                    </svg>
-                    <h1 class="title">Jhindi Mindi</h1>
-                    <svg class="laurel right" viewBox="0 0 34 46" aria-hidden="true">
-                        <path d="M26 44 C10 36 6 20 14 4" stroke="#d99a10" stroke-width="2" fill="none"/>
-                        @foreach ([[14, 8, -30], [10, 16, -20], [8, 24, -5], [10, 32, 15], [16, 39, 35]] as [$leafX, $leafY, $leafAngle])
-                            <ellipse cx="{{ $leafX }}" cy="{{ $leafY }}" rx="6" ry="3" fill="#f5c842" transform="rotate({{ $leafAngle }} {{ $leafX }} {{ $leafY }})"/>
-                        @endforeach
-                    </svg>
-                </div>
+                <h1 class="title"><span class="title-text"><span class="title-name">jhindimindi</span><span class="title-tld">.com</span></span></h1>
                 <div class="timer" id="timer">
                     <span id="timerLabel">Next Result in:</span>
                     <span class="time" id="time">00:00</span>
@@ -1685,7 +1691,7 @@
             <section class="play-controls">
                 <button type="button" class="place-bet" id="placeBet" aria-haspopup="dialog" aria-controls="betDialog">PLACE BET</button>
 
-                <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p>
+                {{-- <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p> --}}
 
                 <p class="demo-banner" role="note">
                     <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
@@ -1980,7 +1986,12 @@
 
             const serverNow = () => Date.now() + state.clockOffsetMs;
 
+            /* The message line is optional: without it on the page there is nothing to update. */
             const setMessage = (text, type = '') => {
+                if (! el.message) {
+                    return;
+                }
+
                 el.message.textContent = text;
                 el.message.className = 'message ' + type;
             };
