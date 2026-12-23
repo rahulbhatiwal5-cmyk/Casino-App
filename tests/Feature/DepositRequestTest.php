@@ -108,4 +108,19 @@ class DepositRequestTest extends TestCase
         $response->assertSessionHasErrors(['utr' => 'This UTR number has already been submitted.']);
         $this->assertDatabaseCount('deposit_requests', 1);
     }
+
+    public function test_bets_and_deposit_requests_have_no_rate_limit(): void
+    {
+        $player = User::factory()->create();
+
+        foreach (range(1, 40) as $attempt) {
+            $this->actingAs($player)->postJson(route('game.bets.store'), [])->assertUnprocessable();
+            $this->actingAs($player)->post(route('wallet.deposits.store'), [])->assertSessionHasErrors('amount');
+        }
+
+        $this->actingAs($player)
+            ->post(route('wallet.deposits.store'), ['amount' => 500, 'utr' => '123456789012'])
+            ->assertRedirect(route('wallet', ['history' => 'deposits']));
+        $this->assertDatabaseCount('deposit_requests', 1);
+    }
 }

@@ -33,39 +33,39 @@ Route::view('/help', 'help')->name('help');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1,register.store')->name('register.store');
     Route::get('/register/verify', [RegistrationOtpController::class, 'show'])->name('register.otp');
-    Route::post('/register/verify', [RegistrationOtpController::class, 'store'])->middleware('throttle:10,1')->name('register.otp.store');
-    Route::post('/register/verify/resend', [RegistrationOtpController::class, 'resend'])->middleware('throttle:3,1')->name('register.otp.resend');
+    Route::post('/register/verify', [RegistrationOtpController::class, 'store'])->middleware('throttle:10,1,register.otp.store')->name('register.otp.store');
+    Route::post('/register/verify/resend', [RegistrationOtpController::class, 'resend'])->middleware('throttle:3,1,register.otp.resend')->name('register.otp.resend');
 
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
     Route::get('/login/otp', [OtpLoginController::class, 'create'])->name('login.otp');
-    Route::post('/login/otp', [OtpLoginController::class, 'store'])->middleware('throttle:5,1')->name('login.otp.send');
+    Route::post('/login/otp', [OtpLoginController::class, 'store'])->middleware('throttle:5,1,login.otp.send')->name('login.otp.send');
     Route::get('/login/otp/verify', [OtpLoginController::class, 'show'])->name('login.otp.code');
-    Route::post('/login/otp/verify', [OtpLoginController::class, 'verify'])->middleware('throttle:10,1')->name('login.otp.verify');
-    Route::post('/login/otp/resend', [OtpLoginController::class, 'resend'])->middleware('throttle:3,1')->name('login.otp.resend');
+    Route::post('/login/otp/verify', [OtpLoginController::class, 'verify'])->middleware('throttle:10,1,login.otp.verify')->name('login.otp.verify');
+    Route::post('/login/otp/resend', [OtpLoginController::class, 'resend'])->middleware('throttle:3,1,login.otp.resend')->name('login.otp.resend');
 });
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    Route::post('/game/bets', [BetController::class, 'store'])->middleware('throttle:30,1')->name('game.bets.store');
+    Route::post('/game/bets', [BetController::class, 'store'])->name('game.bets.store');
 
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet');
     Route::get('/wallet/add-money', [DepositRequestController::class, 'create'])->name('wallet.deposits.create');
     Route::get('/wallet/withdraw', [WithdrawalRequestController::class, 'create'])->name('wallet.withdrawals.create');
-    Route::post('/wallet/deposits', [DepositRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.deposits.store');
-    Route::post('/wallet/withdrawals', [WithdrawalRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.withdrawals.store');
-    Route::post('/wallet/deposits/credited-notice', CreditedDepositNoticeController::class)->middleware('throttle:30,1')->name('wallet.deposits.credited-notice');
+    Route::post('/wallet/deposits', [DepositRequestController::class, 'store'])->name('wallet.deposits.store');
+    Route::post('/wallet/withdrawals', [WithdrawalRequestController::class, 'store'])->middleware('throttle:10,1,wallet.withdrawals.store')->name('wallet.withdrawals.store');
+    Route::post('/wallet/deposits/credited-notice', CreditedDepositNoticeController::class)->middleware('throttle:30,1,wallet.deposits.credited-notice')->name('wallet.deposits.credited-notice');
 
     Route::get('/my-bets', MyBetsController::class)->name('my-bets');
     Route::get('/profile', ProfileController::class)->name('profile');
     Route::get('/earn-money', EarnMoneyController::class)->name('earn-money');
-    Route::post('/earn-money/claim', ClaimReferralRewardsController::class)->middleware('throttle:10,1')->name('earn-money.claim');
+    Route::post('/earn-money/claim', ClaimReferralRewardsController::class)->middleware('throttle:10,1,earn-money.claim')->name('earn-money.claim');
 
     Route::get('/report', [ProblemReportController::class, 'create'])->name('report.create');
-    Route::post('/report', [ProblemReportController::class, 'store'])->middleware('throttle:5,1')->name('report.store');
+    Route::post('/report', [ProblemReportController::class, 'store'])->middleware('throttle:5,1,report.store')->name('report.store');
 });
 
 Route::bind('bot', fn (string $value): User => User::query()->bots()->findOrFail($value));
