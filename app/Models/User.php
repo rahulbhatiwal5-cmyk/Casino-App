@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\DepositStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -76,6 +77,19 @@ class User extends Authenticatable
     public function hasPendingWagering(): bool
     {
         return $this->wagering_remaining > 0;
+    }
+
+    /**
+     * Whether an add money request is still waiting for the admin, or was approved and its
+     * "money added" popup not shown yet, so the player's pages should keep checking for it.
+     */
+    public function isAwaitingDepositNews(): bool
+    {
+        return $this->depositRequests()
+            ->where(fn (Builder $query) => $query
+                ->where('status', DepositStatus::Pending)
+                ->orWhere(fn (Builder $query) => $query->awaitingPlayerNotice()))
+            ->exists();
     }
 
     /**

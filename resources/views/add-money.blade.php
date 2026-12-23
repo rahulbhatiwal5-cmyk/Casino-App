@@ -59,6 +59,29 @@
             .quick-amount:focus-visible { outline: 2px solid #ffe14d; outline-offset: 2px; }
             .deposit-form .btn-gold .icon { width: 26px; height: 26px; }
 
+            /* Bonus coupons */
+            .coupon-offers { display: grid; gap: 8px; }
+            .coupon-offers-title { display: flex; align-items: center; gap: 6px; margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .03em; color: var(--cream); }
+            .coupon-offers-title svg { width: 18px; height: 18px; fill: none; stroke: var(--gold-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+            .coupon-card { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px 10px 0; border-radius: 14px; border: 1.5px dashed rgba(245, 200, 66, .55); background: rgba(0, 0, 0, .35); color: var(--text-soft); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .12s; }
+            .coupon-card:hover { transform: translateY(-1px); }
+            .coupon-card:focus-visible { outline: 2px solid #ffe14d; outline-offset: 2px; }
+            .coupon-card[aria-pressed="true"] { border-style: solid; border-color: #7dff8a; background: linear-gradient(90deg, rgba(47, 165, 60, .25), rgba(0, 0, 0, .35)); }
+            .coupon-bonus { display: grid; place-items: center; flex-shrink: 0; width: 78px; align-self: stretch; margin: -10px 0; border-right: 1.5px dashed rgba(245, 200, 66, .45); font-family: 'Lilita One', 'Poppins', sans-serif; font-size: 22px; line-height: 1; color: #7dff8a; text-align: center; }
+            .coupon-bonus small { display: block; margin-top: 3px; font-family: 'Poppins', sans-serif; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--gold-2); }
+            .coupon-info { display: grid; flex: 1; min-width: 0; gap: 2px; }
+            .coupon-info b { font-size: 14px; color: #fff; }
+            .coupon-info small { font-size: 11.5px; opacity: .8; }
+            .coupon-info code { font-family: inherit; font-weight: 800; color: var(--gold-2); letter-spacing: .04em; }
+            .coupon-apply { flex-shrink: 0; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(245, 200, 66, .6); font-size: 12px; font-weight: 800; color: var(--gold-2); }
+            .coupon-card[aria-pressed="true"] .coupon-apply { border-color: transparent; background: linear-gradient(180deg, #8dff97, #2fa53c); color: #06320c; }
+            .coupon-hint { margin: 0 4px; font-size: 12.5px; line-height: 1.4; color: #7dff8a; }
+            .coupon-hint.is-warning { color: #ffd36b; }
+            .coupon-hint:empty { display: none; }
+            .wagering-note { margin: 0 4px; font-size: 12.5px; line-height: 1.4; text-align: center; color: var(--text-soft); }
+            .wagering-note b { color: #ffd36b; font-variant-numeric: tabular-nums; }
+            .coupon-offers .field-error { margin: 0 4px; }
+
             /* 1 second "generating QR" loader between the two steps */
             .qr-loader { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; align-content: center; gap: 16px; background: rgba(12, 0, 1, .82); backdrop-filter: blur(3px); color: var(--cream); text-align: center; animation: loader-fade .2s ease-out; }
             .qr-loader[hidden] { display: none; }
@@ -74,6 +97,8 @@
             .deposit-summary span { display: grid; min-width: 0; }
             .deposit-summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-soft); }
             .deposit-summary b { font-size: 24px; line-height: 1.15; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+            .deposit-summary .bonus { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #7dff8a; }
+            .deposit-summary .wagering { display: block; margin-top: 2px; font-size: 12.5px; color: #ffd36b; }
             .deposit-summary a { flex-shrink: 0; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(245, 200, 66, .6); color: var(--gold-2); font-size: 12.5px; font-weight: 600; text-decoration: none; }
             .qr-section { display: grid; justify-items: center; gap: 10px; margin-bottom: 18px; padding: 16px 14px; border-radius: 18px; border: 1px solid rgba(245, 200, 66, .35); background: rgba(0, 0, 0, .3); animation: qr-reveal .45s cubic-bezier(.2, 1.2, .4, 1); }
             .qr-section h3 { font-size: 16px; color: var(--cream); }
@@ -149,6 +174,39 @@
                 @endforeach
             </div>
 
+            @if ($coupons->isNotEmpty())
+                <section class="coupon-offers" aria-labelledby="couponOffersTitle">
+                    <h3 class="coupon-offers-title" id="couponOffersTitle">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8 V21 M3 12 H21 M12 8 C10 4 6 4 7 7 C7.5 8 12 8 12 8 Z M12 8 C14 4 18 4 17 7 C16.5 8 12 8 12 8 Z"/></svg>
+                        Bonus coupons · tap one to apply
+                    </h3>
+
+                    <input type="hidden" name="coupon" value="{{ old('coupon', $chosenCouponCode) }}" data-coupon-input>
+
+                    @foreach ($coupons as $coupon)
+                        <button type="button" class="coupon-card" aria-pressed="false" data-coupon-code="{{ $coupon->code }}" data-coupon-min="{{ $coupon->min_amount }}" data-coupon-bonus="{{ $coupon->bonus_amount }}">
+                            <span class="coupon-bonus" aria-hidden="true">+₹{{ number_format($coupon->bonus_amount) }}<small>BONUS</small></span>
+                            <span class="coupon-info">
+                                <b>Add ₹{{ number_format($coupon->min_amount) }} or more</b>
+                                <small>Get ₹{{ number_format($coupon->bonus_amount) }} extra · Code <code>{{ $coupon->code }}</code></small>
+                            </span>
+                            <span class="coupon-apply" data-coupon-apply-label>Apply</span>
+                        </button>
+                    @endforeach
+
+                    <p class="coupon-hint" role="status" aria-live="polite" data-coupon-hint></p>
+                    @error('coupon')
+                        <p class="field-error">{{ $message }}</p>
+                    @enderror
+                </section>
+            @endif
+
+            @if ($wageringPercent > 0)
+                <p class="wagering-note" data-wagering-percent="{{ $wageringPercent }}">
+                    Wagering {{ $wageringPercent }}%: bet <b data-wagering-amount>{{ $wageringPercent }}% of money added</b> to unlock withdraw.
+                </p>
+            @endif
+
             <button type="submit" class="btn-gold" data-deposit-next>
                 <span>Next</span>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 H19 M13 6 L19 12 L13 18"/></svg>
@@ -164,15 +222,21 @@
             <span>
                 <small>Adding to {{ $player->name }}</small>
                 <b>₹{{ number_format($depositAmount) }}</b>
+                @if ($chosenCoupon)
+                    <span class="bonus">+₹{{ number_format($chosenCoupon->bonus_amount) }} bonus ({{ $chosenCoupon->code }}) · You get ₹{{ number_format($depositAmount + $chosenCoupon->bonus_amount) }}</span>
+                @endif
+                @if ($wageringAmount > 0)
+                    <span class="wagering">Bet ₹{{ number_format($wageringAmount) }} ({{ $wageringPercent }}%) to unlock withdraw</span>
+                @endif
             </span>
-            <a href="{{ route('wallet.deposits.create', ['amount' => $depositAmount]) }}">Change</a>
+            <a href="{{ route('wallet.deposits.create', array_filter(['amount' => $depositAmount, 'coupon' => $chosenCoupon?->code])) }}">Change</a>
         </div>
 
         <section class="qr-section" aria-labelledby="qrHeading">
             <h3 id="qrHeading">Scan &amp; pay ₹{{ number_format($depositAmount) }}</h3>
             <div class="qr-frame">
                 @if ($depositQrUrl)
-                    <img class="qr-demo-image" src="{{ $depositQrUrl }}" width="240" height="240" alt="Demo QR picture, blurred and stamped DEMO, do not pay">
+                    <img class="qr-demo-image" src="{{ $depositQrUrl }}" width="240" height="240" alt="Demo QR picture with a DEMO band across it">
                 @else
                     <svg viewBox="0 0 {{ $qrSize }} {{ $qrSize }}" shape-rendering="crispEdges" role="img" aria-label="Demo QR code (not a real payment code)">
                         @foreach ([[0, 0], [$qrSize - 7, 0], [0, $qrSize - 7]] as [$finderX, $finderY])
@@ -193,7 +257,13 @@
         <form method="POST" action="{{ route('wallet.deposits.store') }}" class="auth-form">
             @csrf
             <input type="hidden" name="amount" value="{{ $depositAmount }}">
+            @if ($chosenCoupon)
+                <input type="hidden" name="coupon" value="{{ $chosenCoupon->code }}">
+            @endif
             @error('amount')
+                <p class="field-error">{{ $message }}</p>
+            @enderror
+            @error('coupon')
                 <p class="field-error">{{ $message }}</p>
             @enderror
 
@@ -248,6 +318,98 @@
                 amountInput.addEventListener('input', markQuickAmount);
                 markQuickAmount();
 
+                /* Bonus coupons: tap to apply (raising the amount to the coupon's minimum), tap again to remove. */
+                const couponInput = amountForm.querySelector('[data-coupon-input]');
+                const couponCards = amountForm.querySelectorAll('[data-coupon-code]');
+                const couponHint = amountForm.querySelector('[data-coupon-hint]');
+                const rupees = (value) => '₹' + Number(value).toLocaleString('en-IN');
+                const chosenCouponCard = () => [...couponCards].find((card) => card.dataset.couponCode === couponInput?.value);
+
+                const showCoupons = () => {
+                    if (! couponInput) {
+                        return;
+                    }
+
+                    const chosenCard = chosenCouponCard();
+                    const amount = Number(amountInput.value) || 0;
+
+                    /* A coupon the admin switched off since has no card any more: drop it. */
+                    if (! chosenCard) {
+                        couponInput.value = '';
+                    }
+
+                    couponCards.forEach((card) => {
+                        const isChosen = card === chosenCard;
+                        card.setAttribute('aria-pressed', String(isChosen));
+                        card.querySelector('[data-coupon-apply-label]').textContent = isChosen ? 'Applied ✓' : 'Apply';
+                    });
+
+                    couponHint.classList.remove('is-warning');
+
+                    if (! chosenCard) {
+                        couponHint.textContent = '';
+
+                        return;
+                    }
+
+                    const minAmount = Number(chosenCard.dataset.couponMin);
+                    const bonus = Number(chosenCard.dataset.couponBonus);
+
+                    if (amount < minAmount) {
+                        couponHint.classList.add('is-warning');
+                        couponHint.textContent = 'Add ' + rupees(minAmount - amount) + ' more to get the ' + rupees(bonus) + ' bonus.';
+                    } else {
+                        couponHint.textContent = 'You will get ' + rupees(amount) + ' + ' + rupees(bonus) + ' bonus = ' + rupees(amount + bonus) + ' in your wallet.';
+                    }
+                };
+
+                /* The bet needed before withdrawing, counted on the amount plus the coupon bonus it qualifies for. */
+                const wageringNote = amountForm.querySelector('[data-wagering-percent]');
+
+                const showWagering = () => {
+                    if (! wageringNote) {
+                        return;
+                    }
+
+                    const percent = Number(wageringNote.dataset.wageringPercent);
+                    const amount = Math.max(0, Number(amountInput.value) || 0);
+                    const chosenCard = chosenCouponCard();
+                    const bonus = chosenCard && amount >= Number(chosenCard.dataset.couponMin) ? Number(chosenCard.dataset.couponBonus) : 0;
+
+                    wageringNote.querySelector('[data-wagering-amount]').textContent = amount > 0
+                        ? rupees(Math.ceil((amount + bonus) * percent / 100))
+                        : percent + '% of money added';
+                };
+
+                couponCards.forEach((card) => {
+                    card.addEventListener('click', () => {
+                        if (couponInput.value === card.dataset.couponCode) {
+                            couponInput.value = '';
+                        } else {
+                            couponInput.value = card.dataset.couponCode;
+
+                            if ((Number(amountInput.value) || 0) < Number(card.dataset.couponMin)) {
+                                amountInput.value = card.dataset.couponMin;
+                                markQuickAmount();
+                            }
+                        }
+
+                        showCoupons();
+                        showWagering();
+                    });
+                });
+
+                amountInput.addEventListener('input', () => {
+                    showCoupons();
+                    showWagering();
+                });
+                quickAmountButtons.forEach((button) => button.addEventListener('click', () => {
+                    showCoupons();
+                    showWagering();
+                }));
+                showCoupons();
+                showWagering();
+
                 /* Show the loader for a second, then open the QR step. */
                 amountForm.addEventListener('submit', (event) => {
                     event.preventDefault();
@@ -256,9 +418,20 @@
                         return;
                     }
 
+                    const submittedCoupon = chosenCouponCard();
+
+                    if (submittedCoupon && (Number(amountInput.value) || 0) < Number(submittedCoupon.dataset.couponMin)) {
+                        nextButton.disabled = false;
+                        showCoupons();
+                        couponHint.scrollIntoView({ block: 'center', behavior: 'smooth' });
+
+                        return;
+                    }
+
                     isGoingToPayStep = true;
                     nextButton.disabled = true;
-                    loaderAmount.textContent = 'for ₹' + Number(amountInput.value).toLocaleString('en-IN');
+                    loaderAmount.textContent = 'for ' + rupees(amountInput.value)
+                        + (submittedCoupon ? ' + ' + rupees(submittedCoupon.dataset.couponBonus) + ' bonus' : '');
                     loader.hidden = false;
                     window.setTimeout(() => amountForm.submit(), loaderDelayMs);
                 });

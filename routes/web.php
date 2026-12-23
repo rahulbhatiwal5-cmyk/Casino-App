@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\RegistrationOtpController;
 use App\Http\Controllers\BetController;
 use App\Http\Controllers\ClaimReferralRewardsController;
+use App\Http\Controllers\CreditedDepositNoticeController;
 use App\Http\Controllers\DepositRequestController;
 use App\Http\Controllers\EarnMoneyController;
 use App\Http\Controllers\GameStateController;
@@ -56,6 +57,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/wallet/withdraw', [WithdrawalRequestController::class, 'create'])->name('wallet.withdrawals.create');
     Route::post('/wallet/deposits', [DepositRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.deposits.store');
     Route::post('/wallet/withdrawals', [WithdrawalRequestController::class, 'store'])->middleware('throttle:10,1')->name('wallet.withdrawals.store');
+    Route::post('/wallet/deposits/credited-notice', CreditedDepositNoticeController::class)->middleware('throttle:30,1')->name('wallet.deposits.credited-notice');
 
     Route::get('/my-bets', MyBetsController::class)->name('my-bets');
     Route::get('/profile', ProfileController::class)->name('profile');
@@ -83,6 +85,11 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::get('/deposits', [Admin\DepositRequestController::class, 'index'])->name('deposits.index');
     Route::post('/deposits/{depositRequest}/approve', [Admin\DepositRequestController::class, 'approve'])->name('deposits.approve');
     Route::post('/deposits/{depositRequest}/reject', [Admin\DepositRequestController::class, 'reject'])->name('deposits.reject');
+
+    Route::get('/coupons', [Admin\CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [Admin\CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{coupon}/toggle', [Admin\CouponController::class, 'toggle'])->name('coupons.toggle');
+    Route::delete('/coupons/{coupon}', [Admin\CouponController::class, 'destroy'])->name('coupons.destroy');
 
     Route::get('/withdrawals', [Admin\WithdrawalRequestController::class, 'index'])->name('withdrawals.index');
     Route::post('/withdrawals/{withdrawalRequest}/approve', [Admin\WithdrawalRequestController::class, 'approve'])->name('withdrawals.approve');
@@ -125,4 +132,6 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::post('/settings/deposit-qr', [Admin\DepositQrController::class, 'update'])->name('settings.deposit-qr.update');
     Route::delete('/settings/deposit-qr', [Admin\DepositQrController::class, 'destroy'])->name('settings.deposit-qr.destroy');
     Route::put('/settings/withdrawal-limits', [Admin\WithdrawalLimitController::class, 'update'])->name('settings.withdrawal-limits.update');
+    Route::put('/settings/welcome-bonus', [Admin\WelcomeBonusController::class, 'update'])->name('settings.welcome-bonus.update');
+    Route::put('/settings/wagering', [Admin\WageringPercentController::class, 'update'])->name('settings.wagering.update');
 });

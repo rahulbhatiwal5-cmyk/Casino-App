@@ -41,7 +41,7 @@ class AdminDepositQrTest extends TestCase
             ->assertSee('No image yet.');
     }
 
-    public function test_upload_stores_only_a_stamped_demo_mosaic_never_the_original(): void
+    public function test_upload_stores_only_a_stamped_demo_copy_never_the_original(): void
     {
         $admin = User::factory()->admin()->create();
         $upload = UploadedFile::fake()->image('real-qr.jpg', 600, 400);
@@ -60,9 +60,57 @@ class AdminDepositQrTest extends TestCase
         $storedImage = imagecreatefromstring(Storage::disk('public')->get($storedPath));
         $this->assertSame([DemoQrStamper::SIZE, DemoQrStamper::SIZE], [imagesx($storedImage), imagesy($storedImage)]);
 
-        /* The middle of the picture is covered by the red "DEMO · DO NOT PAY" band. */
-        $bandColor = imagecolorsforindex($storedImage, imagecolorat($storedImage, 4, DemoQrStamper::SIZE / 2));
-        $this->assertSame(['red' => 200, 'green' => 20, 'blue' => 30], array_slice($bandColor, 0, 3));
+        /* The middle of the picture is covered by the red "DEMO" band, edge to edge. */
+        foreach ([[4, DemoQrStamper::SIZE / 2], [20, DemoQrStamper::BAND_TOP], [20, DemoQrStamper::BAND_BOTTOM], [DemoQrStamper::SIZE - 20, DemoQrStamper::SIZE / 2]] as [$x, $y]) {
+            $bandColor = imagecolorsforindex($storedImage, imagecolorat($storedImage, $x, $y));
+            $this->assertSame(['red' => 200, 'green' => 20, 'blue' => 30], array_slice($bandColor, 0, 3));
+        }
+    }
+
+    public function test_upload_keeps_the_picture_sharp_outside_the_band(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $stripes = imagecreatetruecolor(DemoQrStamper::SIZE, DemoQrStamper::SIZE);
+        $black = imagecolorallocate($stripes, 0, 0, 0);
+        $blue = imagecolorallocate($stripes, 0, 0, 255);
+        for ($left = 0; $left < DemoQrStamper::SIZE; $left += 12) {
+            imagefilledrectangle($stripes, $left, 0, $left + 11, DemoQrStamper::SIZE - 1, intdiv($left, 12) % 2 === 0 ? $black : $blue);
+        }
+        $stripesPath = tempnam(sys_get_temp_dir(), 'qr').'.png';
+        imagepng($stripes, $stripesPath);
+
+        $this->actingAs($admin)->post(route('admin.settings.deposit-qr.update'), [
+            'qr_image' => new UploadedFile($stripesPath, 'stripes.png', 'image/png', null, true),
+        ]);
+
+        $storedImage = imagecreatefromstring(Storage::disk('public')->get(GameSetting::current()->deposit_qr_path));
+
+        /* Thin 12px stripes above the band survive as they were, not averaged into blocks. */
+        $this->assertSame(['red' => 0, 'green' => 0, 'blue' => 255], array_slice(imagecolorsforindex($storedImage, imagecolorat($storedImage, 18, 30)), 0, 3));
+        $this->assertSame(['red' => 0, 'green' => 0, 'blue' => 0], array_slice(imagecolorsforindex($storedImage, imagecolorat($storedImage, 30, 30)), 0, 3));
+    }
+
+    public function test_upload_of_a_palette_png_trims_its_white_margins(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $paletteImage = imagecreate(400, 400);
+        imagecolorallocate($paletteImage, 255, 255, 255);
+        imagefilledrectangle($paletteImage, 100, 100, 299, 299, imagecolorallocate($paletteImage, 0, 0, 0));
+        $palettePath = tempnam(sys_get_temp_dir(), 'qr').'.png';
+        imagepng($paletteImage, $palettePath);
+
+        $this->actingAs($admin)
+            ->post(route('admin.settings.deposit-qr.update'), [
+                'qr_image' => new UploadedFile($palettePath, 'palette.png', 'image/png', null, true),
+            ])
+            ->assertSessionHas('status');
+
+        $storedImage = imagecreatefromstring(Storage::disk('public')->get(GameSetting::current()->deposit_qr_path));
+
+        /* The white margin is cut away, so the black square now reaches close to the corner. */
+        $this->assertSame(['red' => 0, 'green' => 0, 'blue' => 0], array_slice(imagecolorsforindex($storedImage, imagecolorat($storedImage, 30, 30)), 0, 3));
     }
 
     public function test_replacing_the_image_deletes_the_old_one(): void

@@ -5,12 +5,13 @@ namespace App\Game;
 use App\Enums\DepositStatus;
 use App\Enums\WalletTransactionType;
 use App\Models\DepositRequest;
+use App\Models\GameSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Approves (crediting the player's wallet and adding wagering) or rejects a pending "add money" request.
+ * Approves (crediting the player's wallet, the coupon bonus and adding wagering) or rejects a pending "add money" request.
  */
 class ReviewDepositRequest
 {
@@ -35,6 +36,16 @@ class ReviewDepositRequest
                 "Deposit approved (UTR {$pendingRequest->utr})",
             );
 
+            if ($pendingRequest->bonus_amount > 0) {
+                $this->wallet->credit(
+                    $pendingRequest->user,
+                    $pendingRequest->bonus_amount,
+                    WalletTransactionType::DepositBonus,
+                    $pendingRequest,
+                    "Coupon {$pendingRequest->coupon_code} bonus",
+                );
+            }
+
             $this->addWagering($pendingRequest);
 
             $this->referralRewards->rewardFirstDeposit($pendingRequest);
@@ -42,11 +53,11 @@ class ReviewDepositRequest
     }
 
     /**
-     * The player must bet "wagering_percent" of the deposit before they can withdraw.
+     * The player must bet the admin's wagering percent of the deposit and its coupon bonus before they can withdraw.
      */
     private function addWagering(DepositRequest $approvedRequest): void
     {
-        $wageringAmount = (int) ceil($approvedRequest->amount * config('game.wagering_percent') / 100);
+        $wageringAmount = GameSetting::current()->wageringFor($approvedRequest->totalCredit());
 
         if ($wageringAmount > 0) {
             User::query()->whereKey($approvedRequest->user_id)->increment('wagering_remaining', $wageringAmount);

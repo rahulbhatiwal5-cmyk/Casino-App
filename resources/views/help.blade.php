@@ -1,5 +1,7 @@
 @php
     $multipliers = config('game.payout_multipliers');
+    $gameSettings = \App\Models\GameSetting::current();
+    $wageringPercent = $gameSettings->wagering_percent;
 
     /** @var list<array{id: string, title: string, items: list<array{question: string, answer: string}>}> $helpSections */
     $helpSections = [
@@ -19,6 +21,9 @@
             'items' => [
                 ['question' => 'How do I add money?', 'answer' => 'Open Wallet → Add Money, enter an amount between ₹'.number_format(config('game.min_deposit')).' and ₹'.number_format(config('game.max_deposit')).' and any 12 digit number as the UTR. An admin approves the request and the coins appear in your balance. This is a demo: never pay anyone.'],
                 ['question' => 'How do withdrawals work?', 'answer' => 'Open Wallet → Withdraw. The coins are held while an admin reviews the request. Approving is only a demo and no real money is ever sent; rejecting gives the coins back.'],
+                ['question' => 'What is wagering?', 'answer' => $wageringPercent > 0
+                    ? 'When your add money request is approved, you must bet '.$wageringPercent.'% of it (coupon bonus included) before you can withdraw. For example, adding ₹1,000 means betting ₹'.number_format($gameSettings->wageringFor(1000)).' first. Every bet you place lowers the wagering left, shown on the game screen and in your wallet.'
+                    : 'Wagering is off right now, so money you add does not need to be bet before you withdraw. If your wallet still shows wagering left from before, bet that amount first.'],
                 ['question' => 'My request is still pending', 'answer' => 'Requests are reviewed by hand by an admin. If one stays pending for long, send a report with the UTR or amount.'],
             ],
         ],

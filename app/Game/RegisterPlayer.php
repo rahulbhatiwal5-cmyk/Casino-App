@@ -3,6 +3,7 @@
 namespace App\Game;
 
 use App\Enums\WalletTransactionType;
+use App\Models\GameSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +33,7 @@ class RegisterPlayer
                 : null;
             $user->save();
 
-            $welcomeBonus = (int) config('game.welcome_bonus');
+            $welcomeBonus = GameSetting::current()->welcome_bonus;
             if ($welcomeBonus > 0) {
                 $this->wallet->credit($user, $welcomeBonus, WalletTransactionType::WelcomeBonus, description: 'Free coins for joining');
             }

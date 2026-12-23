@@ -440,23 +440,45 @@
         .live-button .live-count { font-size: 17px; font-weight: 800; line-height: 1.05; color: var(--gold-1); font-variant-numeric: tabular-nums; }
 
         @keyframes live-blink { to { opacity: .25; } }
-        .header .crown { width: 34px; height: 28px; margin: 0 auto -4px; display: block; }
+        .header .crown { width: 30px; height: 24px; margin: 0 auto; display: block; }
 
-        .title-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .laurel { width: 34px; height: 46px; }
-        .laurel.right { transform: scaleX(-1); }
-
+        /* Site name: a gold "jhindimindi.com" with a slow shine passing over it and a fine line fading out on each side. */
         .title {
-            font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: min(var(--title-size, 40px), calc((100vw - 150px) / 5.5));
-            line-height: 1;
-            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 2px;
+            font-size: min(var(--title-size, 28px), calc((100vw - 130px) / 8.5));
+            line-height: 1.15;
             white-space: nowrap;
-            background: linear-gradient(180deg, var(--gold-1) 10%, var(--gold-2) 50%, #c9860f 90%);
+        }
+        .title::before, .title::after {
+            content: '';
+            flex-shrink: 0;
+            width: var(--title-line, 34px);
+            height: 2px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-2) 70%, var(--gold-1));
+            box-shadow: 0 0 6px rgba(245, 200, 66, .45);
+        }
+        .title::after { transform: scaleX(-1); }
+        .title-text { filter: drop-shadow(0 2px 0 #5a2a00) drop-shadow(0 0 10px rgba(245, 200, 66, .35)); }
+        .title-name, .title-tld {
+            background: linear-gradient(100deg, var(--gold-2) 0%, var(--gold-2) 38%, #fffbe0 50%, var(--gold-2) 62%, var(--gold-2) 100%);
+            background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            filter: drop-shadow(0 2px 0 #5a2a00) drop-shadow(0 0 8px rgba(245, 200, 66, .35));
+            animation: title-shine 5s linear infinite;
+        }
+        .title-name { font-family: 'Poppins', sans-serif; font-weight: 800; letter-spacing: .01em; }
+        .title-tld { font-family: 'Poppins', sans-serif; font-size: .78em; font-weight: 600; opacity: .85; }
+
+        @keyframes title-shine { to { background-position: -200% 0; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .title-name, .title-tld { animation: none; }
         }
 
         .timer {
@@ -872,9 +894,9 @@
 
         .win-card {
             position: relative;
-            width: min(312px, 100%);
-            margin-top: 34px;
-            padding: 34px 18px 16px;
+            width: min(272px, 100%);
+            margin-top: 30px;
+            padding: 30px 14px 13px;
             border: 3px solid transparent;
             border-radius: 24px;
             text-align: center;
@@ -929,51 +951,38 @@
 
         .win-crown {
             position: absolute;
-            top: -50px;
+            top: -42px;
             left: 50%;
-            width: 78px;
-            height: 64px;
-            margin-left: -39px;
+            width: 64px;
+            height: 52px;
+            margin-left: -32px;
             filter: drop-shadow(0 0 14px rgba(255, 214, 90, .75)) drop-shadow(0 4px 4px rgba(0, 0, 0, .5));
             animation: win-crown-bob 1.8s ease-in-out infinite alternate;
         }
-        .win-crown .icon-svg { width: 78px; height: 64px; }
+        .win-crown .icon-svg { width: 64px; height: 52px; }
 
         .win-ribbon {
             position: relative;
-            margin: 0 -30px;
-            padding: 5px 0 7px;
-            border-radius: 6px;
-            background: linear-gradient(180deg, #4ee36a 0%, #1fa83f 50%, #0f6e25 100%);
-            box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 6px 12px rgba(0, 0, 0, .45);
+            padding: 3px 0 5px;
         }
-        .win-ribbon::before,
-        .win-ribbon::after {
-            content: '';
-            position: absolute;
-            bottom: -10px;
-            border-top: 10px solid #0a4417;
-        }
-        .win-ribbon::before { left: 0; border-left: 12px solid transparent; }
-        .win-ribbon::after { right: 0; border-right: 12px solid transparent; }
 
         .win-title {
             font-family: 'Lilita One', 'Poppins', sans-serif;
             font-weight: 400;
-            font-size: 36px;
+            font-size: 30px;
             line-height: 1.1;
             letter-spacing: 2px;
             background: linear-gradient(180deg, #fffbe0 10%, var(--gold-1) 35%, var(--gold-2) 65%, #d99a10 90%);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            filter: drop-shadow(0 2px 0 #0a4417) drop-shadow(0 0 10px rgba(255, 214, 90, .5));
+            filter: drop-shadow(0 2px 0 #7a4a08) drop-shadow(0 0 10px rgba(255, 214, 90, .5));
         }
 
         .win-amount {
-            margin-top: 14px;
+            margin-top: 10px;
             font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: 54px;
+            font-size: 44px;
             line-height: 1;
             color: #7dff8a;
             text-shadow: 0 0 22px rgba(125, 255, 138, .6), 0 4px 0 #0d4a16;
@@ -996,19 +1005,19 @@
         .win-dice {
             display: flex;
             justify-content: center;
-            gap: 10px;
-            margin-top: 14px;
-            padding: 10px 0;
-            border-radius: 14px;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 8px 0;
+            border-radius: 12px;
             background: rgba(0, 0, 0, .28);
             box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5);
         }
         .win-dice .face {
             display: grid;
             place-items: center;
-            width: 42px;
-            height: 42px;
-            border-radius: 10px;
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
             background: linear-gradient(180deg, #fff 0%, #f1ebde 100%);
             box-shadow: inset 0 -3px 0 #d8d0c0, 0 3px 6px rgba(0, 0, 0, .5);
             animation: win-die-drop .5s cubic-bezier(.2, 1.5, .4, 1) calc(.35s + var(--i, 0) * .12s) both;
@@ -1019,17 +1028,17 @@
                 win-die-drop .5s cubic-bezier(.2, 1.5, .4, 1) calc(.35s + var(--i, 0) * .12s) both,
                 win-die-glow 1s ease-in-out 1s infinite alternate;
         }
-        .win-dice .suit { font-size: 28px; text-shadow: none; }
+        .win-dice .suit { font-size: 24px; text-shadow: none; }
         .win-dice .suit-black { color: #111; }
-        .win-dice .icon-svg { width: 30px; height: 30px; }
+        .win-dice .icon-svg { width: 26px; height: 26px; }
 
-        .win-bets { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-top: 12px; text-align: left; }
+        .win-bets { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 10px; text-align: left; }
         .win-bets li {
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 6px 6px 6px 6px;
-            border-radius: 14px;
+            padding: 5px;
+            border-radius: 12px;
             border: 1px solid rgba(125, 255, 138, .55);
             background: linear-gradient(90deg, rgba(40, 150, 60, .45) 0%, rgba(20, 80, 30, .3) 100%);
             box-shadow: 0 0 14px rgba(125, 255, 138, .18);
@@ -1045,16 +1054,16 @@
             display: grid;
             place-items: center;
             flex: none;
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             background: #fff;
             box-shadow: inset 0 -2px 0 #d8d0c0;
         }
-        .win-bets .suit { font-size: 22px; text-shadow: none; }
+        .win-bets .suit { font-size: 19px; text-shadow: none; }
         .win-bets .suit-black { color: #111; }
-        .win-bets .icon-svg { width: 24px; height: 24px; }
-        .win-bets .win-bet-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; color: #fff; }
+        .win-bets .icon-svg { width: 21px; height: 21px; }
+        .win-bets .win-bet-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; color: #fff; }
         .win-bets .win-bet-name small { display: block; font-size: 11px; font-weight: 600; color: #e9cf9a; }
         .win-bets .win-bet-result {
             padding: 4px 10px;
@@ -1086,15 +1095,15 @@
             position: relative;
             display: block;
             width: 100%;
-            margin-top: 16px;
-            padding: 12px 0;
+            margin-top: 13px;
+            padding: 10px 0;
             border: 0;
-            border-radius: 14px;
+            border-radius: 13px;
             overflow: hidden;
             background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 45%, #d99a10 100%);
             box-shadow: 0 5px 0 #8a5a06, 0 8px 18px rgba(0, 0, 0, .45), 0 0 20px rgba(255, 214, 90, .35);
             font-family: 'Lilita One', 'Poppins', sans-serif;
-            font-size: 24px;
+            font-size: 21px;
             letter-spacing: 2px;
             color: #4a1a00;
             cursor: pointer;
@@ -1113,7 +1122,7 @@
         .win-ok:active { transform: translateY(4px); box-shadow: 0 1px 0 #8a5a06; }
         .win-ok:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-        .win-note { margin-top: 10px; font-size: 11px; color: #c9a35a; }
+        .win-note { margin-top: 8px; font-size: 11px; color: #c9a35a; }
 
         .win-spark {
             position: absolute;
@@ -1151,17 +1160,17 @@
 
         /* Short phones: tighten the card so it fits without scrolling. */
         @media (max-height: 680px) {
-            .win-card { margin-top: 28px; padding: 30px 14px 12px; }
-            .win-crown { top: -44px; }
-            .win-title { font-size: 30px; }
-            .win-amount { margin-top: 10px; font-size: 42px; }
+            .win-card { margin-top: 26px; padding: 26px 12px 10px; }
+            .win-crown { top: -38px; }
+            .win-title { font-size: 26px; }
+            .win-amount { margin-top: 8px; font-size: 36px; }
             .win-bet { margin-top: 6px; }
-            .win-dice { margin-top: 10px; padding: 7px 0; }
-            .win-dice .face { width: 36px; height: 36px; }
+            .win-dice { margin-top: 8px; padding: 6px 0; }
+            .win-dice .face { width: 32px; height: 32px; }
             .win-bets { gap: 5px; margin-top: 8px; }
             .win-bets li { padding: 4px; }
             .win-overall { margin-top: 8px; }
-            .win-ok { margin-top: 12px; padding: 9px 0; font-size: 20px; }
+            .win-ok { margin-top: 10px; padding: 8px 0; font-size: 18px; }
             .win-note { margin-top: 6px; }
         }
 
@@ -1205,20 +1214,33 @@
 
         @keyframes sheet-up { from { transform: translateY(100%); } }
 
+        /*
+         * Sits above the title: the title's filter makes it a layer of its own that would otherwise
+         * cover the lower half of the button and swallow taps. The ::before widens the tap area.
+         */
         .sheet-close {
             position: absolute;
-            top: 12px;
-            right: 12px;
-            width: 34px;
-            height: 34px;
+            z-index: 3;
+            top: 10px;
+            right: 10px;
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            padding: 0;
             border-radius: 50%;
             border: 1.5px solid var(--gold-3);
             background: rgba(0, 0, 0, .35);
             color: var(--gold-1);
-            font-size: 22px;
+            font: inherit;
+            font-size: 24px;
             line-height: 1;
             cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
+        .sheet-close::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+        .sheet-close:active { transform: scale(.92); background: rgba(0, 0, 0, .55); }
 
         .sheet-title {
             text-align: center;
@@ -1455,8 +1477,7 @@
         /* Shorter screens: drop the crown and shrink the title so the whole game still fits. */
         @media (max-height: 760px) {
             .header .crown { display: none; }
-            .title { --title-size: 30px; }
-            .laurel { width: 24px; height: 34px; }
+            .title { --title-size: 25px; --title-line: 26px; }
             .demo-banner { font-size: 9.5px; }
             .header .timer { margin-top: 2px; }
             .board { gap: 8px; }
@@ -1468,8 +1489,7 @@
         @media (max-height: 680px) {
             .stage { padding-top: 8px; }
             .topbar { margin-top: 2px; }
-            .title { --title-size: 24px; }
-            .laurel { display: none; }
+            .title { --title-size: 22px; --title-line: 18px; }
             .timer { font-size: 13px; padding: 2px 4px 2px 10px; }
             .live-button { width: 46px; height: 46px; }
             .live-button .live-count { font-size: 15px; }
@@ -1557,10 +1577,9 @@
             .history-list .face { width: 28px; height: 28px; }
             .history-list .suit { font-size: 18px; }
             .history-list .icon-svg { width: 19px; height: 19px; }
-            .win-ribbon { margin: 0 -18px; }
-            .win-title { font-size: 30px; }
-            .win-amount { font-size: 44px; }
-            .win-card { padding-left: 14px; padding-right: 14px; }
+            .win-title { font-size: 26px; }
+            .win-amount { font-size: 38px; }
+            .win-card { padding-left: 12px; padding-right: 12px; }
         }
 
         /* Very narrow phones (folded foldables, 320px and below): the player chip keeps only its avatar. */
@@ -1579,7 +1598,7 @@
             .sheet-actions { grid-template-columns: 1fr 1.6fr; }
             .place-bet.sheet-confirm { font-size: 17px; }
             .win-dice { gap: 6px; }
-            .win-dice .face { width: 36px; height: 36px; }
+            .win-dice .face { width: 32px; height: 32px; }
         }
     </style>
 </head>
@@ -1636,21 +1655,7 @@
                     <span class="live-count" id="liveCount">0</span>
                 </button>
                 <span class="crown">{!! $crownSvg !!}</span>
-                <div class="title-row">
-                    <svg class="laurel left" viewBox="0 0 34 46" aria-hidden="true">
-                        <path d="M26 44 C10 36 6 20 14 4" stroke="#d99a10" stroke-width="2" fill="none"/>
-                        @foreach ([[14, 8, -30], [10, 16, -20], [8, 24, -5], [10, 32, 15], [16, 39, 35]] as [$leafX, $leafY, $leafAngle])
-                            <ellipse cx="{{ $leafX }}" cy="{{ $leafY }}" rx="6" ry="3" fill="#f5c842" transform="rotate({{ $leafAngle }} {{ $leafX }} {{ $leafY }})"/>
-                        @endforeach
-                    </svg>
-                    <h1 class="title">Jhindi Mindi</h1>
-                    <svg class="laurel right" viewBox="0 0 34 46" aria-hidden="true">
-                        <path d="M26 44 C10 36 6 20 14 4" stroke="#d99a10" stroke-width="2" fill="none"/>
-                        @foreach ([[14, 8, -30], [10, 16, -20], [8, 24, -5], [10, 32, 15], [16, 39, 35]] as [$leafX, $leafY, $leafAngle])
-                            <ellipse cx="{{ $leafX }}" cy="{{ $leafY }}" rx="6" ry="3" fill="#f5c842" transform="rotate({{ $leafAngle }} {{ $leafX }} {{ $leafY }})"/>
-                        @endforeach
-                    </svg>
-                </div>
+                <h1 class="title"><span class="title-text"><span class="title-name">jhindimindi</span><span class="title-tld">.com</span></span></h1>
                 <div class="timer" id="timer">
                     <span id="timerLabel">Next Result in:</span>
                     <span class="time" id="time">00:00</span>
@@ -1686,7 +1691,7 @@
             <section class="play-controls">
                 <button type="button" class="place-bet" id="placeBet" aria-haspopup="dialog" aria-controls="betDialog">PLACE BET</button>
 
-                <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p>
+                {{-- <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p> --}}
 
                 <p class="demo-banner" role="note">
                     <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
@@ -1981,7 +1986,12 @@
 
             const serverNow = () => Date.now() + state.clockOffsetMs;
 
+            /* The message line is optional: without it on the page there is nothing to update. */
             const setMessage = (text, type = '') => {
+                if (! el.message) {
+                    return;
+                }
+
                 el.message.textContent = text;
                 el.message.className = 'message ' + type;
             };
@@ -2833,5 +2843,7 @@
             setInterval(render, FRAME_MS);
         })();
     </script>
+
+    <x-money-added-dialog />
 </body>
 </html>

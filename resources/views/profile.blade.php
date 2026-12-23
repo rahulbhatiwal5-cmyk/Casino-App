@@ -24,7 +24,7 @@
             <li><span>Email</span><b>{{ $player->email }}</b></li>
         @endif
         <li><span>Member since</span><b>{{ $player->created_at->format('d M Y') }}</b></li>
-        <li><span>Balance</span><b>₹{{ number_format($player->balance) }} <small>(demo coins)</small></b></li>
+        <li><span>Balance</span><b>₹{{ number_format($player->balance) }}</b></li>
     </ul>
 
     <div class="profile-stats">

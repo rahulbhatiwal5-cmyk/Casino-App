@@ -247,7 +247,7 @@
                                 <span>Choose QR image</span>
                                 <input type="file" name="upi_qr" accept="image/png,image/jpeg,image/webp" data-qr-input>
                             </label>
-                            <p class="wallet-hint">PNG, JPG or WEBP up to 4 MB. Saved as a blurred demo copy.</p>
+                            <p class="wallet-hint">PNG, JPG or WEBP up to 4 MB. Saved as a demo copy with a DEMO band across it.</p>
                             @error('upi_qr')
                                 <p class="field-error">{{ $message }}</p>
                             @enderror

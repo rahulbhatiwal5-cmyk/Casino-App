@@ -6,6 +6,7 @@ use App\Enums\OtpPurpose;
 use App\Game\SmsOtp;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\GameSetting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class RegisteredUserController extends Controller
             'pendingRegistration' => $pendingRegistration,
             'inviteCode' => $inviteCode,
             'inviter' => $inviteCode === '' ? null : User::query()->players()->firstWhere('referral_code', $inviteCode),
-            'welcomeBonus' => (int) config('game.welcome_bonus'),
+            'welcomeBonus' => GameSetting::current()->welcome_bonus,
         ]);
     }
 

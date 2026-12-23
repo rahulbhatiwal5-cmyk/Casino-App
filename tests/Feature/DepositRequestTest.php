@@ -84,7 +84,7 @@ class DepositRequestTest extends TestCase
 
         $response->assertRedirect(route('wallet', ['history' => 'deposits']));
         $response->assertSessionHas('status', 'Request sent! Money will be added once the admin verifies your UTR.');
-        $response->assertSessionHas('depositSubmitted', ['amount' => 500, 'utr' => '123456789012']);
+        $response->assertSessionHas('depositSubmitted', ['amount' => 500, 'utr' => '123456789012', 'coupon_code' => null, 'bonus_amount' => 0]);
         $this->assertDatabaseHas('deposit_requests', ['user_id' => $player->id, 'amount' => 500, 'utr' => '123456789012', 'status' => 'pending']);
         $this->assertSame(0, $player->fresh()->balance);
     }

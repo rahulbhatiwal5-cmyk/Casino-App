@@ -153,9 +153,9 @@
         @endif
     </section>
 
-    <p class="earn-note" role="note">
+    {{-- <p class="earn-note" role="note">
         <b>Educational demo project.</b> Invite bonuses are demo coins: there is no real money to earn or withdraw.
-    </p>
+    </p> --}}
 
     <x-slot:scripts>
         <script>

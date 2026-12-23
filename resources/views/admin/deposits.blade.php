@@ -28,7 +28,12 @@
                                 {{ $depositRequest->user->name }}
                                 <span class="block text-xs text-stone-500">{{ $depositRequest->user->country_code }} {{ $depositRequest->user->mobile }}</span>
                             </td>
-                            <td class="py-3 pr-4 text-right font-semibold tabular-nums">₹{{ number_format($depositRequest->amount) }}</td>
+                            <td class="py-3 pr-4 text-right font-semibold tabular-nums">
+                                ₹{{ number_format($depositRequest->amount) }}
+                                @if ($depositRequest->bonus_amount > 0)
+                                    <span class="block text-xs font-normal text-emerald-400">+₹{{ number_format($depositRequest->bonus_amount) }} bonus · {{ $depositRequest->coupon_code }}</span>
+                                @endif
+                            </td>
                             <td class="py-3 pr-4 font-mono">{{ $depositRequest->utr }}</td>
                             <td class="py-3 pr-4 text-stone-400">{{ $depositRequest->created_at->format('d M, h:i A') }}</td>
                             <td class="py-3">

@@ -677,6 +677,7 @@
 
     @if ($withBottomNav)
         <x-bottom-nav />
+        <x-money-added-dialog reload-on-close />
     @endif
 
     <script>
