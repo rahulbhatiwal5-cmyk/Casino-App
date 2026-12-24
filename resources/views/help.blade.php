@@ -2,6 +2,10 @@
     $multipliers = config('game.payout_multipliers');
     $gameSettings = \App\Models\GameSetting::current();
     $wageringPercent = $gameSettings->wagering_percent;
+    $inviteRewards = collect([
+        $gameSettings->referral_signup_bonus > 0 ? '₹'.number_format($gameSettings->referral_signup_bonus).' when a friend registers with it' : null,
+        $gameSettings->referral_deposit_percent > 0 ? "{$gameSettings->referral_deposit_percent}% of their first deposit once an admin approves it" : null,
+    ])->filter()->implode(' and ');
 
     /** @var list<array{id: string, title: string, items: list<array{question: string, answer: string}>}> $helpSections */
     $helpSections = [
@@ -31,7 +35,7 @@
             'id' => 'invite',
             'title' => 'Invite & earn',
             'items' => [
-                ['question' => 'How do invite bonuses work?', 'answer' => 'Share your invite link from Earn Money. You earn ₹'.config('game.referral.signup_bonus').' when a friend registers with it, plus '.config('game.referral.first_deposit_percent').'% of their first deposit once an admin approves it. Rewards wait on the Earn Money page: tap Claim to add them to your wallet.'],
+                ['question' => 'How do invite bonuses work?', 'answer' => 'Share your invite link from Earn Money. '.($inviteRewards === '' ? 'Invite rewards are off right now.' : "You earn {$inviteRewards}.").' Rewards wait on the Earn Money page: tap Claim to add them to your wallet.'],
             ],
         ],
         [
@@ -39,7 +43,7 @@
             'title' => 'About this app',
             'items' => [
                 ['question' => 'Is this real money?', 'answer' => 'No. This is an educational demo project. All amounts are demo coins: there is no real money to win, add or withdraw.'],
-                ['question' => 'Who are the other players?', 'answer' => 'Some players are simulated bots. They are included in the live player counts, totals and name lists. Results are not guaranteed to be random: the admin can decide the dice of any round, for example by hand, with presets saved in advance, or with modes such as house mode (the dice that pay real players the least) or new player win (new players win their first rounds).'],
+                ['question' => 'Who are the other players?', 'answer' => 'Some players are simulated bots. They are included in the live player counts, totals and name lists. Results are not guaranteed to be random: the admin can decide the dice of any round, for example by hand, with presets saved in advance, or with modes such as house mode (the dice that pay real players the least), new player win (new players win their first rounds) or fever mode (real players win every round).'],
             ],
         ],
     ];

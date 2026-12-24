@@ -18,7 +18,8 @@
             @keyframes claim-glow { 50% { box-shadow: 0 0 34px rgba(255, 200, 70, .6); } }
             @keyframes claim-bounce { 50% { transform: translateY(-5px) rotate(-4deg); } }
             @media (prefers-reduced-motion: reduce) { .claim-card.is-ready, .claim-card.is-ready .claim-gift { animation: none; } }
-            .earn-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+            .earn-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px; }
+            .earn-off { margin-bottom: 16px; font-size: 13px; text-align: center; color: var(--text-soft); }
             .earn-rule { padding: 12px 8px; border-radius: 12px; border: 1px solid rgba(245, 200, 66, .4); background: rgba(0, 0, 0, .3); text-align: center; }
             .earn-rule .value { display: block; font-size: 22px; font-weight: 800; color: var(--gold-2); }
             .earn-rule .label { font-size: 12px; line-height: 1.35; color: var(--text-soft); }
@@ -76,16 +77,24 @@
         </form>
     </section>
 
-    <div class="earn-rules">
-        <div class="earn-rule">
-            <span class="value">₹{{ number_format($signupBonus) }}</span>
-            <span class="label">for every friend who registers with your link</span>
+    @if ($signupBonus > 0 || $firstDepositPercent > 0)
+        <div class="earn-rules">
+            @if ($signupBonus > 0)
+                <div class="earn-rule">
+                    <span class="value">₹{{ number_format($signupBonus) }}</span>
+                    <span class="label">for every friend who registers with your link</span>
+                </div>
+            @endif
+            @if ($firstDepositPercent > 0)
+                <div class="earn-rule">
+                    <span class="value">{{ $firstDepositPercent }}%</span>
+                    <span class="label">of your friend's first deposit, once approved</span>
+                </div>
+            @endif
         </div>
-        <div class="earn-rule">
-            <span class="value">{{ $firstDepositPercent }}%</span>
-            <span class="label">of your friend's first deposit, once approved</span>
-        </div>
-    </div>
+    @else
+        <p class="earn-off">Invite rewards are off right now.</p>
+    @endif
 
     <p class="earn-step">Your invite link</p>
     <div class="invite-box">
@@ -107,7 +116,7 @@
     <section class="earn-section">
         <h3>Your rewards</h3>
         @if ($rewards->isEmpty())
-            <p class="earn-empty">No rewards yet. You earn one when a friend joins and when their first deposit is approved.</p>
+            <p class="earn-empty">No rewards yet. Rewards you earn from invites show up here.</p>
         @else
             <ul class="earn-list">
                 @foreach ($rewards as $reward)
@@ -142,7 +151,9 @@
                             {{ $invitedPlayer->name }}
                             <span class="meta">Joined {{ $invitedPlayer->created_at->format('d M Y') }}</span>
                         </span>
-                        @if ($invitedPlayer->has_approved_deposit)
+                        @if ($firstDepositPercent <= 0)
+                            <span class="earn-badge done">Joined</span>
+                        @elseif ($invitedPlayer->has_approved_deposit)
                             <span class="earn-badge done">Deposit bonus earned</span>
                         @else
                             <span class="earn-badge waiting">Waiting for first deposit</span>

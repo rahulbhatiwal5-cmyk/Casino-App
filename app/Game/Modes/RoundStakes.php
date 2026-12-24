@@ -71,4 +71,14 @@ final readonly class RoundStakes
 
         return $outcome->payoutFor($stakesBySymbol) > array_sum($stakesBySymbol);
     }
+
+    /**
+     * Whether the player would get back less than they staked this round.
+     */
+    public function playerLoses(int $playerId, DiceOutcome $outcome): bool
+    {
+        $stakesBySymbol = $this->stakesByPlayer[$playerId] ?? [];
+
+        return $outcome->payoutFor($stakesBySymbol) < array_sum($stakesBySymbol);
+    }
 }

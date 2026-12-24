@@ -91,6 +91,9 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     Route::post('/coupons/{coupon}/toggle', [Admin\CouponController::class, 'toggle'])->name('coupons.toggle');
     Route::delete('/coupons/{coupon}', [Admin\CouponController::class, 'destroy'])->name('coupons.destroy');
 
+    Route::get('/earn-money', [Admin\EarnMoneySettingController::class, 'edit'])->name('earn-money.edit');
+    Route::put('/earn-money', [Admin\EarnMoneySettingController::class, 'update'])->name('earn-money.update');
+
     Route::get('/withdrawals', [Admin\WithdrawalRequestController::class, 'index'])->name('withdrawals.index');
     Route::post('/withdrawals/{withdrawalRequest}/approve', [Admin\WithdrawalRequestController::class, 'approve'])->name('withdrawals.approve');
     Route::post('/withdrawals/{withdrawalRequest}/reject', [Admin\WithdrawalRequestController::class, 'reject'])->name('withdrawals.reject');

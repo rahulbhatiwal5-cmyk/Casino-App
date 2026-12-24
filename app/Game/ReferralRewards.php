@@ -5,11 +5,13 @@ namespace App\Game;
 use App\Enums\DepositStatus;
 use App\Enums\ReferralRewardReason;
 use App\Models\DepositRequest;
+use App\Models\GameSetting;
 use App\Models\User;
 
 /**
  * Records invite rewards (in demo coins) for the player whose invite link a new account signed up with.
  *
+ * The admin sets how much each reward is worth on the admin Earn Money page (0 turns it off).
  * Nothing is paid straight away: each reward waits on the Earn Money page until the inviter
  * claims it, see ClaimReferralRewards.
  */
@@ -21,7 +23,7 @@ class ReferralRewards
     public function rewardSignup(User $newPlayer): void
     {
         $referrer = $newPlayer->referrer;
-        $signupBonus = (int) config('game.referral.signup_bonus');
+        $signupBonus = GameSetting::current()->referral_signup_bonus;
 
         if ($referrer === null || $signupBonus <= 0) {
             return;
@@ -54,8 +56,8 @@ class ReferralRewards
             ->where('status', DepositStatus::Approved)
             ->whereKeyNot($approvedDeposit->getKey())
             ->exists();
-        $bonusPercent = (int) config('game.referral.first_deposit_percent');
-        $depositBonus = intdiv($approvedDeposit->amount * $bonusPercent, 100);
+        $settings = GameSetting::current();
+        $depositBonus = $settings->referralDepositBonusFor($approvedDeposit->amount);
 
         if (! $isFirstApprovedDeposit || $depositBonus <= 0) {
             return;
@@ -65,7 +67,7 @@ class ReferralRewards
             'invited_player_id' => $depositor->getKey(),
             'reason' => ReferralRewardReason::FirstDeposit,
             'amount' => $depositBonus,
-            'description' => "{$bonusPercent}% of {$depositor->name}'s first deposit of ₹".number_format($approvedDeposit->amount),
+            'description' => "{$settings->referral_deposit_percent}% of {$depositor->name}'s first deposit of ₹".number_format($approvedDeposit->amount),
         ]);
     }
 }

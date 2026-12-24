@@ -43,7 +43,7 @@ class AdminModesTest extends TestCase
     {
         $this->actingAs($this->admin)->get(route('admin.modes.index'))
             ->assertOk()
-            ->assertSeeInOrder(['New player win', 'House mode', 'Random mode'])
+            ->assertSeeInOrder(['Fever mode', 'New player win', 'House mode', 'Random mode'])
             ->assertSee('name="modes[new_player_win][winning_rounds]"', false)
             ->assertSee('action="'.route('admin.modes.update').'"', false);
     }
@@ -83,7 +83,7 @@ class AdminModesTest extends TestCase
 
         $randomMode = GameMode::query()->where('mode', ResultMode::Random)->sole();
         $this->assertFalse($randomMode->is_enabled);
-        $this->assertSame(3, $randomMode->priority);
+        $this->assertSame(4, $randomMode->priority);
     }
 
     public function test_house_mode_lands_on_the_symbol_no_real_player_bet_on_ignoring_bots(): void
@@ -263,6 +263,52 @@ class AdminModesTest extends TestCase
         $settledRound = $this->round->fresh();
         $this->assertGreaterThan(0, $settledRound->matchesFor(Symbol::Flag));
         $this->assertSame([ResultMode::NewPlayerWin], $settledRound->result_modes->all());
+    }
+
+    public function test_fever_mode_makes_every_real_player_win(): void
+    {
+        $this->turnOn(ResultMode::Fever, ResultMode::House);
+        $regularPlayer = User::factory()->withBalance(1000)->create();
+        $otherPlayer = User::factory()->withBalance(1000)->create();
+        Bet::factory()->for($regularPlayer)->count(30)->create();
+
+        app(PlaceBet::class)->handle($regularPlayer, $this->round, Symbol::Taj, 100);
+        app(PlaceBet::class)->handle($regularPlayer, $this->round, Symbol::Flag, 100);
+        app(PlaceBet::class)->handle($otherPlayer, $this->round, Symbol::Chidi, 100);
+
+        app(RoundManager::class)->settle($this->round);
+
+        $settledRound = $this->round->fresh();
+        $this->assertGreaterThan(1000, $regularPlayer->fresh()->balance);
+        $this->assertGreaterThan(1000, $otherPlayer->fresh()->balance);
+        $this->assertContains(ResultMode::Fever, $settledRound->result_modes->all());
+        $this->assertTrue($settledRound->hasResultSetByAdmin());
+    }
+
+    public function test_fever_mode_makes_as_many_players_win_as_the_dice_allow(): void
+    {
+        $this->turnOn(ResultMode::Fever);
+
+        foreach ([Symbol::Chidi, Symbol::Taj, Symbol::LalPaan, Symbol::Hukum] as $symbol) {
+            Bet::factory()->for($this->round)->create(['symbol' => $symbol, 'amount' => 100]);
+        }
+
+        app(RoundManager::class)->settle($this->round);
+
+        $this->assertSame(3, Bet::query()->whereBelongsTo($this->round)->where('payout', '>', 100)->count());
+    }
+
+    public function test_fever_mode_ignores_bots(): void
+    {
+        $this->turnOn(ResultMode::Fever);
+        Bet::factory()->for($this->round)->for(User::factory()->bot())->create(['symbol' => Symbol::Taj]);
+        $this->fixRoll(Symbol::Eent);
+
+        app(RoundManager::class)->settle($this->round);
+
+        $settledRound = $this->round->fresh();
+        $this->assertSame([Symbol::Eent, Symbol::Eent, Symbol::Eent], $settledRound->dice->all());
+        $this->assertNull($settledRound->result_modes);
     }
 
     /**

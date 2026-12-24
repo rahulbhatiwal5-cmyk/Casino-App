@@ -78,6 +78,27 @@ class RegistrationTest extends TestCase
         $this->get(route('jhindi-mindi'))->assertOk();
     }
 
+    public function test_new_player_sees_the_welcome_bonus_popup_once_on_the_game_page(): void
+    {
+        GameSetting::current()->update(['welcome_bonus' => 1500]);
+        $this->withoutVite()->registerWithOtp($this->validPayload())->assertRedirect(route('jhindi-mindi'));
+
+        $this->get(route('jhindi-mindi'))
+            ->assertOk()
+            ->assertSee('data-welcome-bonus-ok', false)
+            ->assertSeeInOrder(['You got a welcome bonus of', '₹1,500', 'Demo coins only. No real money.']);
+
+        $this->get(route('jhindi-mindi'))->assertOk()->assertDontSee('data-welcome-bonus-ok', false);
+    }
+
+    public function test_no_welcome_bonus_popup_when_the_bonus_is_off(): void
+    {
+        GameSetting::current()->update(['welcome_bonus' => 0]);
+        $this->withoutVite()->registerWithOtp($this->validPayload())->assertRedirect(route('jhindi-mindi'));
+
+        $this->get(route('jhindi-mindi'))->assertOk()->assertDontSee('data-welcome-bonus-ok', false);
+    }
+
     public function test_welcome_bonus_can_be_turned_off(): void
     {
         GameSetting::current()->update(['welcome_bonus' => 0]);

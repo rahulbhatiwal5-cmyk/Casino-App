@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Game\Modes\FeverModeStrategy;
 use App\Game\Modes\HouseModeStrategy;
 use App\Game\Modes\NewPlayerWinStrategy;
 use App\Game\Modes\ResultModeStrategy;
@@ -15,6 +16,7 @@ use App\Game\Modes\ResultModeStrategy;
  */
 enum ResultMode: string
 {
+    case Fever = 'fever';
     case NewPlayerWin = 'new_player_win';
     case House = 'house';
     case Random = 'random';
@@ -22,6 +24,7 @@ enum ResultMode: string
     public function label(): string
     {
         return match ($this) {
+            self::Fever => 'Fever mode',
             self::NewPlayerWin => 'New player win',
             self::House => 'House mode',
             self::Random => 'Random mode',
@@ -34,6 +37,7 @@ enum ResultMode: string
     public function description(): string
     {
         return match ($this) {
+            self::Fever => 'Every real player wins, every round. If players bet on too many different symbols for all of them to win, as many as possible do. Bots\' bets don\'t count. Keep it at priority 1, or a mode above it can overrule it.',
             self::NewPlayerWin => 'A real player wins each of their first rounds (how many is set below). When no new player bet in a round, this mode has no effect and the next mode decides.',
             self::House => 'The dice land where real players win the least: symbols no real player bet on first, then the smallest real bets. Bots\' bets don\'t count.',
             self::Random => 'Fair random roll: anyone can win. Modes below it in priority are not used.',
@@ -49,6 +53,7 @@ enum ResultMode: string
     public function strategy(): ?string
     {
         return match ($this) {
+            self::Fever => FeverModeStrategy::class,
             self::NewPlayerWin => NewPlayerWinStrategy::class,
             self::House => HouseModeStrategy::class,
             self::Random => null,
