@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Admin-controlled game options. The table holds a single row; use GameSetting::current().
  */
-#[Fillable(['countdown_seconds', 'deposit_qr_path', 'min_withdrawal', 'max_withdrawal', 'welcome_bonus', 'wagering_percent'])]
+#[Fillable(['countdown_seconds', 'deposit_qr_path', 'min_withdrawal', 'max_withdrawal', 'welcome_bonus', 'wagering_percent', 'referral_signup_bonus', 'referral_deposit_percent'])]
 class GameSetting extends Model
 {
     /**
@@ -25,6 +25,8 @@ class GameSetting extends Model
             'max_withdrawal' => 'integer',
             'welcome_bonus' => 'integer',
             'wagering_percent' => 'integer',
+            'referral_signup_bonus' => 'integer',
+            'referral_deposit_percent' => 'integer',
         ];
     }
 
@@ -42,6 +44,14 @@ class GameSetting extends Model
     public function wageringFor(int $creditedAmount): int
     {
         return (int) ceil($creditedAmount * $this->wagering_percent / 100);
+    }
+
+    /**
+     * What an inviter earns from a friend's first deposit of this amount, rounded down to a whole rupee.
+     */
+    public function referralDepositBonusFor(int $depositAmount): int
+    {
+        return intdiv($depositAmount * $this->referral_deposit_percent, 100);
     }
 
     /**

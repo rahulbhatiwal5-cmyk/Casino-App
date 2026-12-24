@@ -411,7 +411,7 @@
 
         /* Header: title with the countdown centred under it, the live players button on the left. */
         .header { position: relative; text-align: center; margin-top: 4px; }
-        .header .timer { margin-top: 4px; }
+        .header .timer { margin-top: 10px; }
 
         /* Round "live" button under the balance: how many people (players and bots) are in this round. */
         .live-button {
@@ -442,27 +442,17 @@
         @keyframes live-blink { to { opacity: .25; } }
         .header .crown { width: 30px; height: 24px; margin: 0 auto; display: block; }
 
-        /* Site name: a gold "jhindimindi.com" with a slow shine passing over it and a fine line fading out on each side. */
+        /* Site name: a gold "jhindimindi.com" with a slow shine passing over it. */
         .title {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
             margin-top: 2px;
-            font-size: min(var(--title-size, 28px), calc((100vw - 130px) / 8.5));
+            /* The name is about 8.2em wide; --title-room keeps it clear of the live button on both sides. */
+            font-size: min(var(--title-size, 34px), calc((100vw - var(--title-room, 142px)) / 8.2));
             line-height: 1.15;
             white-space: nowrap;
         }
-        .title::before, .title::after {
-            content: '';
-            flex-shrink: 0;
-            width: var(--title-line, 34px);
-            height: 2px;
-            border-radius: 2px;
-            background: linear-gradient(90deg, transparent, var(--gold-2) 70%, var(--gold-1));
-            box-shadow: 0 0 6px rgba(245, 200, 66, .45);
-        }
-        .title::after { transform: scaleX(-1); }
         .title-text { filter: drop-shadow(0 2px 0 #5a2a00) drop-shadow(0 0 10px rgba(245, 200, 66, .35)); }
         .title-name, .title-tld {
             background: linear-gradient(100deg, var(--gold-2) 0%, var(--gold-2) 38%, #fffbe0 50%, var(--gold-2) 62%, var(--gold-2) 100%);
@@ -1477,9 +1467,9 @@
         /* Shorter screens: drop the crown and shrink the title so the whole game still fits. */
         @media (max-height: 760px) {
             .header .crown { display: none; }
-            .title { --title-size: 25px; --title-line: 26px; }
+            .title { --title-size: 30px; }
             .demo-banner { font-size: 9.5px; }
-            .header .timer { margin-top: 2px; }
+            .header .timer { margin-top: 8px; }
             .board { gap: 8px; }
             .tile { --tile-h: clamp(64px, 11vh, 92px); --tile-pot-h: 20px; --tile-pad-b: 5px; font-size: 13px; }
             .tile .pot { font-size: 12px; }
@@ -1489,7 +1479,8 @@
         @media (max-height: 680px) {
             .stage { padding-top: 8px; }
             .topbar { margin-top: 2px; }
-            .title { --title-size: 22px; --title-line: 18px; }
+            .title { --title-size: 26px; }
+            .header .timer { margin-top: 6px; }
             .timer { font-size: 13px; padding: 2px 4px 2px 10px; }
             .live-button { width: 46px; height: 46px; }
             .live-button .live-count { font-size: 15px; }
@@ -1513,7 +1504,7 @@
 
         @media (max-height: 560px) {
             .valance { height: 10px; background-size: 40px 10px; }
-            .header .timer { margin-top: 0; }
+            .header .timer { margin-top: 4px; }
             .board { gap: 6px; margin-top: 6px; }
             .tile { --tile-h: 58px; }
             .round-badge { margin-top: 3px; }
@@ -1528,6 +1519,7 @@
         }
 
         @media (max-width: 400px) {
+            .title { --title-room: 136px; }
             .board { margin: 8px 22px 0; gap: 9px; }
             .history-button { right: 22px; padding: 4px 10px; font-size: 11.5px; }
             .live-button { width: 50px; height: 50px; }
@@ -1544,6 +1536,7 @@
         /* Narrow phones: compact top bar, tiles and chips so nothing overflows sideways. */
         @media (max-width: 360px) {
             .stage { padding-left: 10px; padding-right: 10px; }
+            .title { --title-room: 128px; }
             .curtain { width: 56px; }
             .pillar { width: 22px; }
             .pillar.left { left: 8px; }
@@ -1585,6 +1578,7 @@
         /* Very narrow phones (folded foldables, 320px and below): the player chip keeps only its avatar. */
         @media (max-width: 320px) {
             .player-text { display: none; }
+            .title { --title-room: 116px; }
             .player-chip { padding-right: 3px; }
             .live-button { width: 44px; height: 44px; }
             .live-button .live-label { font-size: 7.5px; }
@@ -2845,5 +2839,6 @@
     </script>
 
     <x-money-added-dialog />
+    <x-welcome-bonus-dialog />
 </body>
 </html>

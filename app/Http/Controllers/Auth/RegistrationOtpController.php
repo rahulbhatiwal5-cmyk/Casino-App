@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Enums\OtpPurpose;
+use App\Enums\WalletTransactionType;
 use App\Game\RegisterPlayer;
 use App\Game\SmsOtp;
 use App\Http\Controllers\Controller;
@@ -39,7 +40,8 @@ class RegistrationOtpController extends Controller
     }
 
     /**
-     * Check the OTP, then create the account, sign the player in and send them to the game.
+     * Check the OTP, then create the account, sign the player in and send them to the game,
+     * which opens the welcome bonus popup with the flashed amount.
      */
     public function store(VerifyOtpRequest $request, SmsOtp $smsOtp, RegisterPlayer $registerPlayer): RedirectResponse
     {
@@ -71,7 +73,9 @@ class RegistrationOtpController extends Controller
         $request->session()->forget(OtpPurpose::Register->sessionKey());
         $request->session()->regenerate();
 
-        return redirect()->route('jhindi-mindi');
+        $welcomeBonus = (int) $user->walletTransactions()->where('type', WalletTransactionType::WelcomeBonus)->sum('amount');
+
+        return redirect()->route('jhindi-mindi')->with('welcome_bonus', $welcomeBonus);
     }
 
     /**
