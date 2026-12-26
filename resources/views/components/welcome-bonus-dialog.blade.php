@@ -38,7 +38,7 @@
             </div>
 
             <button type="button" class="welcome-bonus-ok" data-welcome-bonus-ok>OK, let's play!</button>
-            <p class="welcome-bonus-note">Demo coins only. No real money.</p>
+            <p class="welcome-bonus-note">Jhindimindi.</p>
         </div>
     </dialog>
 

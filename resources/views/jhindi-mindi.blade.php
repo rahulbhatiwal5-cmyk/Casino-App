@@ -1635,7 +1635,7 @@
                         </a>
                     @endauth
                     @guest
-                        <a class="topbar-link" href="{{ route('login') }}">Login</a>
+                        <a class="topbar-link" href="{{ route('register') }}">Register</a>
                     @endguest
                     <button type="button" class="menu-button" id="menuButton" aria-haspopup="dialog" aria-controls="menuDialog" aria-label="Open menu">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5 H20 M4 12 H20 M4 17.5 H20"/></svg>
@@ -1688,9 +1688,7 @@
                 {{-- <p class="message" id="message" role="status" aria-live="polite">Tap a symbol to see who bet on it</p> --}}
 
                 <p class="demo-banner" role="note">
-                    <b>Educational demo project.</b> No real money is involved: adding money and withdrawals are simulated and never pay out.
-                    Bot players are simulated and are included in the player counts, totals and name lists.
-                    Results are not guaranteed to be random: the admin can decide the dice of any round.
+                    <b>Play Carefully.</b> This game involves financial risks. Play at your own risk and responsibility. You are solely responsible for any financial losses incurred.
                 </p>
             </section>
         </div>
@@ -1706,7 +1704,7 @@
                 <span class="menu-who">
                     @auth
                         <b>{{ auth()->user()->name }}</b>
-                        <small>Balance ₹<span data-menu-balance>{{ number_format(auth()->user()->balance) }}</span> · demo coins</small>
+                        <small>Balance ₹<span data-menu-balance>{{ number_format(auth()->user()->balance) }}</span> · coins</small>
                     @else
                         <b>Guest</b>
                         <small>Login to play and keep your coins</small>
@@ -1747,7 +1745,7 @@
                 @endauth
             </nav>
 
-            <p class="menu-note"><b>Educational demo.</b> No real money is involved.</p>
+            <p class="menu-note"><b>Jhindi Mindi.</b>com</p>
         </div>
     </dialog>
 
@@ -1766,7 +1764,7 @@
             <ul class="win-bets" id="winBets"></ul>
             <p class="win-overall" id="winOverall"></p>
             <button type="button" class="win-ok" id="winOk">COLLECT</button>
-            <p class="win-note">Demo coins</p>
+            <p class="win-note">jhindimindi.com</p>
             @foreach (range(0, 17) as $sparkIndex)
                 <span class="win-spark" style="--spark-color: {{ ['#ffe14d', '#7dff8a', '#ff5a5f', '#5ab0ff', '#fff3a6', '#ff9f43'][$sparkIndex % 6] }}; --spark-angle: {{ $sparkIndex * 20 }}deg"></span>
             @endforeach

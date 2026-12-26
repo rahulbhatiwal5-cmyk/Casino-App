@@ -89,7 +89,7 @@
         <x-admin.card title="Change balance">
             <form method="POST" action="{{ route('admin.users.balance', $player) }}" class="flex flex-col gap-3 text-sm">
                 @csrf
-                <p class="text-stone-400">Demo coins only. Every change shows in the player's wallet history.</p>
+                <p class="text-stone-400"> Every change shows in the player's wallet history.</p>
 
                 <div class="grid grid-cols-2 gap-2">
                     <label class="flex cursor-pointer items-center gap-2 rounded-md border border-stone-700 px-3 py-2 has-checked:border-emerald-600 has-checked:bg-emerald-950/50">

@@ -225,7 +225,7 @@
     @endif
 
     @if (session('depositSubmitted'))
-        <x-wallet-dialog id="depositSuccess" title="Request Sent!" :amount="'₹'.number_format(session('depositSubmitted.amount'))" note="The coins will be added to your wallet as soon as the admin checks your UTR. Demo coins only." success open-on-load>
+        <x-wallet-dialog id="depositSuccess" title="Request Sent!" :amount="'₹'.number_format(session('depositSubmitted.amount'))" note="The coins will be added to your wallet as soon as the admin checks your UTR." success open-on-load>
             <li><span>Account</span><b>{{ $player->name }}</b></li>
             <li><span>UTR</span><b>{{ session('depositSubmitted.utr') }}</b></li>
             @if (session('depositSubmitted.bonus_amount') > 0)

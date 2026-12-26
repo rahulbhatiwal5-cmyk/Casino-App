@@ -10,7 +10,7 @@
 
 @php($gameSettings = \App\Models\GameSetting::current())
 
-<x-wallet-dialog id="wageringDialog" title="Wagering Pending" :amount="'₹'.number_format($player->wagering_remaining)" note="Every bet you place lowers your wagering. Once it reaches ₹0 you can withdraw. Demo coins only." :open-on-load="$openOnLoad">
+<x-wallet-dialog id="wageringDialog" title="Wagering Pending" :amount="'₹'.number_format($player->wagering_remaining)" note="Every bet you place lowers your wagering. Once it reaches ₹0 you can withdraw." :open-on-load="$openOnLoad">
     <li><span>Bet still needed</span><b class="pending">₹{{ number_format($player->wagering_remaining) }}</b></li>
     @if ($gameSettings->wagering_percent > 0)
         <li><span>Rule</span><b>Bet {{ $gameSettings->wagering_percent }}% of money added</b></li>

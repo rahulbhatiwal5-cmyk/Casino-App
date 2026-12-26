@@ -129,10 +129,10 @@
         Wallet
     </a>
 
-    <p class="wallet-banner" role="note">
+    {{-- <p class="wallet-banner" role="note">
         <b>Educational demo.</b> No real money. Don't pay anyone: the QR picture is a fake that can't be scanned, just enter any 12 digit
         number as the UTR.
-    </p>
+    </p> --}}
 
     <ol class="deposit-steps" aria-label="Add money steps">
         <li @class(['is-active' => $depositStep === 'amount', 'is-done' => $depositStep === 'pay']) @if ($depositStep === 'amount') aria-current="step" @endif>
@@ -251,7 +251,7 @@
                 @endif
                 <span class="qr-scan" aria-hidden="true"></span>
             </div>
-            <p class="upi">UPI ID: <b>demo@upi</b> (not real)</p>
+            {{-- <p class="upi">UPI ID: <b>demo@upi</b> (not real)</p> --}}
         </section>
 
         <form method="POST" action="{{ route('wallet.deposits.store') }}" class="auth-form">
@@ -270,7 +270,7 @@
             <div>
                 <span class="deposit-label">UTR / reference number</span>
                 <x-auth.field icon="hash" name="utr" placeholder="12 digit UTR number" inputmode="numeric" maxlength="14" autocomplete="off" required />
-                <p class="deposit-hint">Demo: type any 12 digit number.</p>
+                <p class="deposit-hint">Payment: type any 12 digit number.</p>
             </div>
 
             <button type="submit" class="btn-gold">
