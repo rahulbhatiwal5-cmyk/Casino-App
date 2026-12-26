@@ -59,7 +59,7 @@
             </ul>
 
             <button type="button" class="money-added-ok" data-money-added-ok>OK, let's play!</button>
-            <p class="money-added-note">Demo coins only. No real money.</p>
+            <p class="money-added-note">Jhindimindi</p>
         </div>
     </dialog>
 

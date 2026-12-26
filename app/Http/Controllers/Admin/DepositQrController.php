@@ -9,10 +9,7 @@ use App\Models\GameSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 
-/**
- * The picture shown on the wallet's "scan & pay" step. Uploads are always turned into an
- * unscannable demo image first (see DemoQrStamper).
- */
+
 class DepositQrController extends Controller
 {
     public function update(UpdateDepositQrRequest $request, DemoQrStamper $stamper): RedirectResponse

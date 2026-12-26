@@ -187,7 +187,7 @@
             <span class="bonus-strip-icon"><x-auth.icon name="gift" /></span>
             <span class="bonus-strip-text">
                 <span class="bonus-strip-title">Get <b>₹{{ number_format($welcomeBonus) }} FREE</b> on sign up!</span>
-                <span class="bonus-strip-note">Demo coins added to your wallet as soon as you register</span>
+                <span class="bonus-strip-note">Money added to your wallet as soon as you register</span>
             </span>
         </div>
     @endif

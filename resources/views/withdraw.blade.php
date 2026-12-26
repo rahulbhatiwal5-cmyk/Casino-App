@@ -3,7 +3,7 @@
 
 @php
     $statusColors = ['pending' => '#ffd36b', 'approved' => '#7dff8a', 'rejected' => '#ff8a8a'];
-    $withdrawalStatusLabels = ['pending' => 'On hold', 'approved' => 'Approved (demo)', 'rejected' => 'Rejected · refunded'];
+    $withdrawalStatusLabels = ['pending' => 'On hold', 'approved' => 'Approved', 'rejected' => 'Rejected · refunded'];
 
     $typedAmount = (int) old('amount', $withdrawAmount);
     $chosenMethod = WithdrawalMethod::tryFrom((string) old('method', $withdrawMethod?->value));
@@ -126,9 +126,9 @@
         Wallet
     </a>
 
-    <p class="wallet-banner" role="note">
+    {{-- <p class="wallet-banner" role="note">
         <b>Educational demo.</b> Withdrawals are simulated: <b>no real money is ever paid out</b>, so don't enter your real UPI ID, QR or bank details.
-    </p>
+    </p> --}}
 
     @if ($pendingWithdrawal)
         <p class="withdraw-hold" role="status">
@@ -247,7 +247,7 @@
                                 <span>Choose QR image</span>
                                 <input type="file" name="upi_qr" accept="image/png,image/jpeg,image/webp" data-qr-input>
                             </label>
-                            <p class="wallet-hint">PNG, JPG or WEBP up to 4 MB. Saved as a demo copy with a DEMO band across it.</p>
+                            <p class="wallet-hint">PNG, JPG or WEBP up to 4 MB.</p>
                             @error('upi_qr')
                                 <p class="field-error">{{ $message }}</p>
                             @enderror
@@ -265,7 +265,7 @@
                 </button>
             </form>
 
-            <x-wallet-dialog id="withdrawalReview" title="Confirm Withdrawal" :amount="'₹'.number_format($withdrawAmount)" note="Check everything once more. The full amount leaves your balance now and waits for the admin. Demo coins only.">
+            <x-wallet-dialog id="withdrawalReview" title="Confirm Withdrawal" :amount="'₹'.number_format($withdrawAmount)" note="Check everything once more. The full amount leaves your balance now and waits for the admin.">
                 <li><span>Tax ({{ $taxPercent }}%)</span><b class="tax">−₹{{ number_format($taxAmount) }}</b></li>
                 <li><span>You will receive</span><b class="receive">₹{{ number_format($withdrawAmount - $taxAmount) }}</b></li>
                 <li><span>Method</span><b>{{ $withdrawMethod->label() }}</b></li>

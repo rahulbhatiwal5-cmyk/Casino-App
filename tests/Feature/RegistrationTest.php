@@ -66,7 +66,7 @@ class RegistrationTest extends TestCase
     {
         $this->get(route('register'))
             ->assertOk()
-            ->assertSeeInOrder(['class="bonus-strip"', 'Get <b>₹20 FREE</b> on sign up!', 'Demo coins added to your wallet as soon as you register', '<form'], false);
+            ->assertSeeInOrder(['class="bonus-strip"', 'Get <b>₹20 FREE</b> on sign up!', 'Money added to your wallet as soon as you register', '<form'], false);
     }
 
     public function test_register_page_links_guests_to_watch_the_live_game(): void
@@ -86,7 +86,7 @@ class RegistrationTest extends TestCase
         $this->get(route('jhindi-mindi'))
             ->assertOk()
             ->assertSee('data-welcome-bonus-ok', false)
-            ->assertSeeInOrder(['You got a welcome bonus of', '₹1,500', 'Demo coins only. No real money.']);
+            ->assertSeeInOrder(['You got a welcome bonus of', '₹1,500']);
 
         $this->get(route('jhindi-mindi'))->assertOk()->assertDontSee('data-welcome-bonus-ok', false);
     }
